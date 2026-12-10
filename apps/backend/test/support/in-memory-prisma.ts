@@ -16,9 +16,23 @@ interface InMemoryUser {
   lastName: string | null;
   passwordHash: string;
   isEmailVerified: boolean;
+  emailVerifiedAt: Date | null;
+  monthlyIncomeMinor: number | null;
+  incomeRegularity: string | null;
+  dependants: number | null;
   isDeleted: boolean;
   createdAt: Date;
   updatedAt: Date;
+}
+
+interface InMemoryAuthToken {
+  id: string;
+  userId: string;
+  type: string;
+  tokenHash: string;
+  expiresAt: Date;
+  usedAt: Date | null;
+  createdAt: Date;
 }
 
 interface InMemorySession {
@@ -42,6 +56,30 @@ interface InMemoryPrismaShape {
       where: { id?: string; email?: string };
       omit?: Partial<Record<keyof InMemoryUser, boolean>>;
     }) => Promise<Partial<InMemoryUser> | null>;
+    update: (args: {
+      where: { id: string };
+      data: Partial<InMemoryUser>;
+      omit?: Partial<Record<keyof InMemoryUser, boolean>>;
+    }) => Promise<Partial<InMemoryUser>>;
+  };
+  authToken: {
+    create: (args: {
+      data: Pick<
+        InMemoryAuthToken,
+        'userId' | 'type' | 'tokenHash' | 'expiresAt'
+      >;
+    }) => Promise<InMemoryAuthToken>;
+    findUnique: (args: {
+      where: { tokenHash: string };
+    }) => Promise<InMemoryAuthToken | null>;
+    update: (args: {
+      where: { id: string };
+      data: Partial<InMemoryAuthToken>;
+    }) => Promise<InMemoryAuthToken>;
+    updateMany: (args: {
+      where: { userId?: string; type?: string; usedAt?: null };
+      data: Partial<InMemoryAuthToken>;
+    }) => Promise<{ count: number }>;
   };
   session: {
     create: (args: {
@@ -85,6 +123,7 @@ function applyOmit<T extends object>(
 export function createInMemoryPrisma() {
   const users = new Map<string, InMemoryUser>();
   const sessions = new Map<string, InMemorySession>();
+  const authTokens = new Map<string, InMemoryAuthToken>();
 
   const userDelegate = {
     create: ({
@@ -117,6 +156,10 @@ export function createInMemoryPrisma() {
         lastName: data.lastName ?? null,
         passwordHash: data.passwordHash,
         isEmailVerified: data.isEmailVerified ?? false,
+        emailVerifiedAt: null,
+        monthlyIncomeMinor: null,
+        incomeRegularity: null,
+        dependants: null,
         isDeleted: data.isDeleted ?? false,
         createdAt: now,
         updatedAt: now,
@@ -142,6 +185,93 @@ export function createInMemoryPrisma() {
       }
 
       return Promise.resolve(user ? applyOmit(user, omit) : null);
+    },
+
+    update: ({
+      where,
+      data,
+      omit,
+    }: {
+      where: { id: string };
+      data: Partial<InMemoryUser>;
+      omit?: Partial<Record<keyof InMemoryUser, boolean>>;
+    }) => {
+      const user = users.get(where.id);
+      if (!user) throw new Error(`in-memory user ${where.id} not found`);
+
+      if (
+        data.email &&
+        [...users.values()].some(
+          (u) => u.id !== user.id && u.email === data.email,
+        )
+      ) {
+        throw new Prisma.PrismaClientKnownRequestError(
+          'Unique constraint failed on the fields: (`email`)',
+          {
+            code: 'P2002',
+            clientVersion: 'in-memory-test',
+            meta: { target: ['email'] },
+          },
+        );
+      }
+
+      Object.assign(user, data, { updatedAt: new Date() });
+      return Promise.resolve(applyOmit(user, omit));
+    },
+  };
+
+  const tokenDelegate = {
+    create: ({
+      data,
+    }: {
+      data: Pick<
+        InMemoryAuthToken,
+        'userId' | 'type' | 'tokenHash' | 'expiresAt'
+      >;
+    }) => {
+      const token: InMemoryAuthToken = {
+        id: randomUUID(),
+        ...data,
+        usedAt: null,
+        createdAt: new Date(),
+      };
+      authTokens.set(token.id, token);
+      return Promise.resolve(token);
+    },
+    findUnique: ({ where }: { where: { tokenHash: string } }) =>
+      Promise.resolve(
+        [...authTokens.values()].find((t) => t.tokenHash === where.tokenHash) ??
+          null,
+      ),
+    update: ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: Partial<InMemoryAuthToken>;
+    }) => {
+      const token = authTokens.get(where.id);
+      if (!token) throw new Error(`in-memory token ${where.id} not found`);
+      Object.assign(token, data);
+      return Promise.resolve(token);
+    },
+    updateMany: ({
+      where,
+      data,
+    }: {
+      where: { userId?: string; type?: string; usedAt?: null };
+      data: Partial<InMemoryAuthToken>;
+    }) => {
+      let count = 0;
+      for (const token of authTokens.values()) {
+        if (where.userId && token.userId !== where.userId) continue;
+        if (where.type && token.type !== where.type) continue;
+        if ('usedAt' in where && where.usedAt === null && token.usedAt)
+          continue;
+        Object.assign(token, data);
+        count++;
+      }
+      return Promise.resolve({ count });
     },
   };
 
@@ -235,6 +365,7 @@ export function createInMemoryPrisma() {
   const prisma: InMemoryPrismaShape = {
     user: userDelegate,
     session: sessionDelegate,
+    authToken: tokenDelegate,
     $transaction: (fn) => fn(prisma),
   };
 

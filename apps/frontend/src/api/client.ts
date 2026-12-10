@@ -4,10 +4,14 @@ const API_BASE = '/api/v1';
 
 export class ApiError extends Error {
   status: number;
+  code?: string;
+  fields?: Record<string, string>;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string, fields?: Record<string, string>) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.fields = fields;
   }
 }
 
@@ -18,15 +22,26 @@ interface RequestOptions extends RequestInit {
   skipRefresh?: boolean;
 }
 
-async function extractErrorMessage(res: Response): Promise<string> {
+/**
+ * Reads the documented `{ error: { code, message, fields } }` envelope, and
+ * falls back to Nest's default `{ message }` shape until the backend emits
+ * the envelope everywhere (Story 9.2).
+ */
+async function parseError(res: Response): Promise<ApiError> {
   try {
-    const body = (await res.json()) as { message?: string | string[] };
-    if (Array.isArray(body.message)) return body.message.join(', ');
-    if (typeof body.message === 'string') return body.message;
+    const body = (await res.json()) as {
+      error?: { code?: string; message?: string; fields?: Record<string, string> };
+      message?: string | string[];
+    };
+    if (body.error?.message) {
+      return new ApiError(res.status, body.error.message, body.error.code, body.error.fields);
+    }
+    if (Array.isArray(body.message)) return new ApiError(res.status, body.message.join(', '));
+    if (typeof body.message === 'string') return new ApiError(res.status, body.message);
   } catch {
     // response body wasn't JSON; fall through to the generic message
   }
-  return `Request failed with status ${res.status}`;
+  return new ApiError(res.status, `Request failed with status ${res.status}`);
 }
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -85,7 +100,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, await extractErrorMessage(res));
+    throw await parseError(res);
   }
 
   if (res.status === 204) return undefined as T;

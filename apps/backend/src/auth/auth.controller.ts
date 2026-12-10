@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { Throttle, seconds } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard, seconds } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { RegisterUserDto } from './dto/register-user.dto';
 import { LoginUserDto } from './dto/login-user.dto';
@@ -13,6 +13,10 @@ import type {
   RequestUser,
 } from './types/authenticated-user.type';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { RequestResetDto } from './dto/request-reset.dto';
+import { ConfirmResetDto } from './dto/confirm-reset.dto';
+import { TokenDto } from './dto/token.dto';
+import { EmailThrottlerGuard } from './guards/email-throttler.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -53,5 +57,34 @@ export class AuthController {
   @Post('refresh')
   refresh(@Body() refreshTokenDto: RefreshTokenDto) {
     return this.authService.refresh(refreshTokenDto);
+  }
+
+  @UseGuards(EmailThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: seconds(60 * 15) } })
+  @Post('reset/request')
+  requestReset(@Body() dto: RequestResetDto) {
+    return this.authService.requestPasswordReset(dto.email);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: seconds(60 * 15) } })
+  @Post('reset/confirm')
+  confirmReset(@Body() dto: ConfirmResetDto) {
+    return this.authService.confirmPasswordReset(dto);
+  }
+
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(JwtAuthGuard, EmailThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: seconds(60 * 15) } })
+  @Post('verify/resend')
+  resendVerification(@CurrentUser() user: AuthenticatedUser) {
+    return this.authService.resendVerification(user);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: seconds(60 * 15) } })
+  @Post('verify')
+  verify(@Body() dto: TokenDto) {
+    return this.authService.verifyEmail(dto.token);
   }
 }

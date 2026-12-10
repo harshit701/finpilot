@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,6 +20,9 @@ import type { StringValue } from 'ms';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { SessionsService } from '../sessions/sessions.service';
 import type { AuthenticatedUser } from './types/authenticated-user.type';
+import { MailService } from '../mail/mail.service';
+import { AuthTokensService } from '../tokens/auth-tokens.service';
+import { ConfirmResetDto } from './dto/confirm-reset.dto';
 
 /**
  * Response message returned by /auth/register.
@@ -28,13 +36,28 @@ const REGISTER_GENERIC_RESPONSE = {
     'If the email is not already registered, a confirmation has been sent.',
 };
 
+const RESET_REQUEST_RESPONSE = {
+  message: 'If an account exists for that address, a reset link is on its way.',
+};
+
+const VERIFY_RESEND_RESPONSE = {
+  message: 'If your address still needs confirming, a new link is on its way.',
+};
+
+const LINK_PROBLEM_MESSAGE =
+  'This link has expired or has already been used. Request a new one to continue.';
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly sessionsService: SessionsService,
+    private readonly mailService: MailService,
+    private readonly authTokens: AuthTokensService,
   ) {}
   healthCheck() {
     return {
@@ -58,8 +81,9 @@ export class AuthService {
     const dummyHash = await this.getDummyPasswordHash();
     const equalize = bcrypt.compare(password, dummyHash);
 
+    let created: AuthenticatedUser;
     try {
-      await this.prisma.user.create({
+      created = await this.prisma.user.create({
         data: {
           email,
           passwordHash,
@@ -87,6 +111,8 @@ export class AuthService {
     }
 
     await equalize;
+
+    this.runInBackground(() => this.sendVerification(created));
 
     return REGISTER_GENERIC_RESPONSE;
   }
@@ -187,6 +213,116 @@ export class AuthService {
     const accessToken = await this.generateAccessToken(user, newSession.id);
 
     return { accessToken, refreshToken: newRefreshToken };
+  }
+
+  requestPasswordReset(email: string) {
+    // Everything that differs between a known and unknown address happens
+    // after the response is returned, so neither the body nor the timing
+    // reveals whether the account exists.
+    this.runInBackground(async () => {
+      const user = await this.findUserByEmail(email);
+      if (!user || user.isDeleted) return;
+
+      const token = await this.authTokens.issue(user.id, 'PASSWORD_RESET');
+      await this.mailService.sendPasswordResetEmail(user.email, token);
+    });
+
+    return RESET_REQUEST_RESPONSE;
+  }
+
+  async confirmPasswordReset(dto: ConfirmResetDto) {
+    const lookup = await this.authTokens.lookup(dto.token, 'PASSWORD_RESET');
+
+    if (lookup.status !== 'valid') {
+      throw new BadRequestException(LINK_PROBLEM_MESSAGE);
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: lookup.token.userId },
+    });
+
+    if (!user || user.isDeleted) {
+      throw new BadRequestException(LINK_PROBLEM_MESSAGE);
+    }
+
+    if (await this.comparePasswords(dto.password, user.passwordHash)) {
+      throw new BadRequestException(
+        'Choose a password different from your current one.',
+      );
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await this.hashPassword(dto.password) },
+    });
+    await this.authTokens.consume(lookup.token.id);
+    // Every session goes, including any held by an intruder.
+    await this.sessionsService.revokeAllForUser(user.id);
+
+    this.runInBackground(() =>
+      this.mailService.sendPasswordChangedEmail(user.email),
+    );
+
+    return { message: 'Your password has been changed. Log in to continue.' };
+  }
+
+  resendVerification(user: AuthenticatedUser) {
+    if (!user.isEmailVerified) {
+      this.runInBackground(() => this.sendVerification(user));
+    }
+
+    return VERIFY_RESEND_RESPONSE;
+  }
+
+  async verifyEmail(rawToken: string) {
+    const lookup = await this.authTokens.lookup(rawToken, 'EMAIL_VERIFICATION');
+
+    if (lookup.status === 'unknown' || lookup.status === 'expired') {
+      throw new BadRequestException(LINK_PROBLEM_MESSAGE);
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: lookup.token.userId },
+      omit: { passwordHash: true },
+    });
+
+    if (!user || user.isDeleted) {
+      throw new BadRequestException(LINK_PROBLEM_MESSAGE);
+    }
+
+    if (lookup.status === 'used') {
+      // Following the link twice is not an error, but a spent link for an
+      // address that is not verified (e.g. replaced by a newer one) is.
+      if (user.isEmailVerified) return { message: 'Your email is confirmed.' };
+      throw new BadRequestException(LINK_PROBLEM_MESSAGE);
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { isEmailVerified: true, emailVerifiedAt: new Date() },
+    });
+    await this.authTokens.consume(lookup.token.id);
+
+    return { message: 'Your email is confirmed.' };
+  }
+
+  /** Issues a fresh verification token and emails it. */
+  async sendVerification(user: Pick<AuthenticatedUser, 'id' | 'email'>) {
+    const token = await this.authTokens.issue(user.id, 'EMAIL_VERIFICATION');
+    await this.mailService.sendVerificationEmail(user.email, token);
+  }
+
+  /**
+   * Runs side effects (token writes, email delivery) without making the
+   * response wait on them; failures are logged, never surfaced.
+   */
+  private runInBackground(work: () => Promise<unknown>) {
+    work().catch((err: unknown) => {
+      this.logger.error(
+        'Background auth task failed',
+        err instanceof Error ? err.stack : undefined,
+      );
+    });
   }
 
   private async findUserByEmail(email: string) {

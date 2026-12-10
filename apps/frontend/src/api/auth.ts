@@ -47,6 +47,34 @@ export function fetchMe() {
   return apiFetch<{ user: AuthenticatedUser }>('/auth/me');
 }
 
+export function requestPasswordReset(email: string) {
+  return apiFetch<{ message: string }>('/auth/reset/request', {
+    method: 'POST',
+    auth: false,
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function confirmPasswordReset(token: string, password: string) {
+  return apiFetch<{ message: string }>('/auth/reset/confirm', {
+    method: 'POST',
+    auth: false,
+    body: JSON.stringify({ token, password }),
+  });
+}
+
+export function verifyEmail(token: string) {
+  return apiFetch<{ message: string }>('/auth/verify', {
+    method: 'POST',
+    auth: false,
+    body: JSON.stringify({ token }),
+  });
+}
+
+export function resendVerification() {
+  return apiFetch<{ message: string }>('/auth/verify/resend', { method: 'POST' });
+}
+
 export function logoutUser() {
   return apiFetch<{ message: string }>('/auth/logout', { method: 'POST' });
 }

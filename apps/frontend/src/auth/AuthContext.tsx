@@ -13,6 +13,38 @@ interface AuthContextValue {
   logout: () => Promise<void>;
 }
 
+let restorePromise: Promise<AuthenticatedUser | null> | null = null;
+
+/**
+ * Exchanges the stored refresh token for a session. Shared across callers
+ * because refresh tokens are single-use: a second concurrent exchange (React
+ * StrictMode's double effect, or a remount) would look like token reuse and
+ * revoke the whole session family.
+ */
+function restoreSession(): Promise<AuthenticatedUser | null> {
+  if (restorePromise) return restorePromise;
+
+  const existingRefreshToken = getRefreshToken();
+  if (!existingRefreshToken) return Promise.resolve(null);
+
+  restorePromise = (async () => {
+    try {
+      const tokens = await refreshTokens(existingRefreshToken);
+      setRefreshToken(tokens.refreshToken);
+      setSession({ accessToken: tokens.accessToken });
+      const { user } = await fetchMe();
+      return user;
+    } catch {
+      clearSession();
+      return null;
+    } finally {
+      restorePromise = null;
+    }
+  })();
+
+  return restorePromise;
+}
+
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -25,25 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     async function bootstrap() {
-      const existingRefreshToken = getRefreshToken();
-      if (!existingRefreshToken) {
+      const user = await restoreSession();
+      if (cancelled) return;
+      if (user) {
+        setSession({ user });
+        setStatus('authenticated');
+      } else {
         setStatus('unauthenticated');
-        return;
-      }
-      try {
-        const tokens = await refreshTokens(existingRefreshToken);
-        setRefreshToken(tokens.refreshToken);
-        setSession({ accessToken: tokens.accessToken });
-        const { user } = await fetchMe();
-        if (!cancelled) {
-          setSession({ user });
-          setStatus('authenticated');
-        }
-      } catch {
-        if (!cancelled) {
-          clearSession();
-          setStatus('unauthenticated');
-        }
       }
     }
 

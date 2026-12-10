@@ -173,16 +173,16 @@ below with a real status column, and keep it updated as sprints complete —
 this is what lets the next session pick up accurately without re-deriving
 it from git history every time.
 
-**Last verified against the repo: 2026-08-13.** Cross-checked against
+**Last verified against the repo: 2026-12-10** (frontend shell added; see Sprint 0/1 rows). Cross-checked against
 Notion (`06 Sprint Plan`, Epic 1 requirements) and against the actual code
 in `apps/backend` — see file-level status below the table before trusting
 any row as fully done.
 
 | Sprint | Content | Status |
 |---|---|---|
-| 0 | Foundations: config, error envelope, migrations, Docker, frontend skeleton | 🟡 Partial — backend config/Prisma/Docker/Swagger done; **no frontend skeleton exists anywhere in the repo** |
-| 1 | 1.1 Register, 1.2 Login | ✅ Done — anti-enumeration + timing-equalized on both, login rate-limited, tests passing. No frontend, so not "demonstrable in a browser" per the DoD |
-| 2 | 1.3–1.6, 1.8: logout, sessions, reset, verification, profile | 🟡 Partial. Done: 1.3 logout (revokes by `sid`), 1.4 refresh rotation + reuse-family-revoke (backend only — no frontend to hold the single-flight refresh queue). Not started: 1.5 reset password (no endpoint, no token model, no email sending), 1.6 profile (no `GET/PATCH /users/me`, no income/dependants fields). Scaffolded only: 1.8 email verification — `isEmailVerified` field, `EmailVerifiedGuard`, config flag all exist and are tested, but there is no verification token model, no send-on-register, no `/auth/verify` or `/auth/verify/resend` endpoint, and `nodemailer` isn't in `package.json` yet |
+| 0 | Foundations: config, error envelope, migrations, Docker, frontend skeleton | 🟡 Partial — backend config/Prisma/Docker/Swagger done; frontend skeleton now exists (`apps/frontend`: Vite/React, Slate theme tokens, auth layout, app shell with nav, placeholder routes) |
+| 1 | 1.1 Register, 1.2 Login | ✅ Done — anti-enumeration + timing-equalized on both, login rate-limited, tests passing. Login/Register screens restyled to the prototype, with a too-many-attempts state on 429; min password length now 10. Not yet exercised in a browser |
+| 2 | 1.3–1.6, 1.8: logout, sessions, reset, verification, profile | 🟡 Built, not yet run end to end. Backend + UI + unit tests for 1.3 logout, 1.4 refresh, 1.5 reset (`/auth/reset/request`, `/auth/reset/confirm`, hashed single-use 1-hour tokens in `auth_tokens`, all sessions revoked), 1.8 verification (`/auth/verify`, `/auth/verify/resend`, sent on register, 24h tokens), 1.6 profile (`GET/PATCH /users/me`: income in paise, regularity, dependants, email change needs password and resets verification). Email goes through Nodemailer (`SMTP_*` env; logs to console if unset). Migration `20261210120000_add_profile_and_auth_tokens` is hand-written and **not yet applied** to any database. Missing: HTTP-level e2e tests for the new endpoints, unverified-user restricted surface when enforcement is on, display-name field is first/last name not `displayName` |
 | 3 | Epic 2 entire: categories | ❌ Not started |
 | 4 | 3.1, 3.2, 3.6: record transaction, fast entry, integrity | ❌ Not started |
 | 5 | 3.3–3.5: edit, delete, search/filter | ❌ Not started |

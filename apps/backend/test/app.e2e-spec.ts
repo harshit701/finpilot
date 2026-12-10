@@ -3,6 +3,8 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { createInMemoryPrisma } from './support/in-memory-prisma';
 
 describe('AppModule (e2e)', () => {
   let app: INestApplication<App>;
@@ -10,7 +12,11 @@ describe('AppModule (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      // Never touch the real database in tests.
+      .overrideProvider(PrismaService)
+      .useValue(createInMemoryPrisma())
+      .compile();
 
     app = moduleFixture.createNestApplication();
     // Mirror the production bootstrap from main.ts so the test exercises

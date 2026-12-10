@@ -4,9 +4,9 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider        = "prisma-client"
-  output          = "../src/generated/prisma"
-  moduleFormat    = "cjs"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
@@ -14,19 +14,52 @@ datasource db {
 }
 
 model User {
-  id                    String    @id @default(uuid())
-  email                 String    @unique
-  firstName             String?
-  lastName              String?
-  passwordHash          String
-  isEmailVerified       Boolean   @default(false)
-  isDeleted             Boolean   @default(false)
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  id                 String            @id @default(uuid())
+  email              String            @unique
+  firstName          String?
+  lastName           String?
+  passwordHash       String
+  isEmailVerified    Boolean           @default(false)
+  emailVerifiedAt    DateTime?         @map("email_verified_at")
+  monthlyIncomeMinor Int?              @map("monthly_income_minor")
+  incomeRegularity   IncomeRegularity? @map("income_regularity")
+  dependants         Int?
+  isDeleted          Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
-  sessions              Session[]
+  sessions   Session[]
+  authTokens AuthToken[]
 
   @@map("users")
+}
+
+enum IncomeRegularity {
+  REGULAR
+  IRREGULAR
+}
+
+enum AuthTokenType {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+/// Single-use, time-limited, hashed tokens for password reset and email
+/// verification (Stories 1.5 and 1.8). The raw token only ever exists in the
+/// emailed link.
+model AuthToken {
+  id        String        @id @default(uuid())
+  userId    String        @map("user_id")
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  expiresAt DateTime      @map("expires_at")
+  usedAt    DateTime?     @map("used_at")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, type])
+  @@map("auth_tokens")
 }
 
 model Session {
@@ -39,9 +72,9 @@ model Session {
   revokedAt    DateTime? @map("revoked_at")
   createdAt    DateTime  @default(now()) @map("created_at")
 
-  user         User      @relation(fields: [userId], references: [id])
-  replacedBy   Session?  @relation("SessionReplacement", fields: [replacedById], references: [id])
-  replacedFrom Session?  @relation("SessionReplacement")
+  user         User     @relation(fields: [userId], references: [id])
+  replacedBy   Session? @relation("SessionReplacement", fields: [replacedById], references: [id])
+  replacedFrom Session? @relation("SessionReplacement")
 
   @@index([userId])
   @@index([familyId])

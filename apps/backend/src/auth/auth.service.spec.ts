@@ -6,6 +6,19 @@ import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { SessionsService } from '../sessions/sessions.service';
+import { MailService } from '../mail/mail.service';
+import { AuthTokensService } from '../tokens/auth-tokens.service';
+
+const mailStub = {
+  sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+  sendPasswordChangedEmail: jest.fn().mockResolvedValue(undefined),
+};
+const tokensStub = {
+  issue: jest.fn().mockResolvedValue('raw-token'),
+  lookup: jest.fn(),
+  consume: jest.fn(),
+};
 
 // Mock bcrypt as a whole module. `jest.spyOn(bcrypt, '...')` cannot
 // redefine the named exports of `bcrypt` under Jest 30 (its ESM-style
@@ -79,6 +92,8 @@ describe('AuthService — register', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: ConfigService, useValue: configService },
         { provide: JwtService, useValue: jwtService },
+        { provide: MailService, useValue: mailStub },
+        { provide: AuthTokensService, useValue: tokensStub },
         {
           provide: SessionsService,
           useValue: {
@@ -141,10 +156,11 @@ describe('AuthService — register', () => {
 
   it('returns the same generic message when Prisma throws P2002', async () => {
     prismaUserCreate.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError(
-        'Unique constraint failed',
-        { code: 'P2002', clientVersion: '7.8.0', meta: { target: ['email'] } },
-      ),
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: '7.8.0',
+        meta: { target: ['email'] },
+      }),
     );
 
     const result = await service.register({
@@ -180,10 +196,10 @@ describe('AuthService — register', () => {
 
   it('runs bcrypt.compare on the duplicate-email path to equalize timing', async () => {
     prismaUserCreate.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError(
-        'Unique constraint failed',
-        { code: 'P2002', clientVersion: '7.8.0' },
-      ),
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: '7.8.0',
+      }),
     );
 
     await service.register({
@@ -261,6 +277,8 @@ describe('AuthService — login', () => {
         { provide: ConfigService, useValue: configService },
         { provide: JwtService, useValue: jwtService },
         { provide: SessionsService, useValue: sessionsService },
+        { provide: MailService, useValue: mailStub },
+        { provide: AuthTokensService, useValue: tokensStub },
       ],
     }).compile();
 
@@ -386,6 +404,8 @@ describe('AuthService — refresh', () => {
         { provide: ConfigService, useValue: configService },
         { provide: JwtService, useValue: jwtService },
         { provide: SessionsService, useValue: sessionsService },
+        { provide: MailService, useValue: mailStub },
+        { provide: AuthTokensService, useValue: tokensStub },
       ],
     }).compile();
 
@@ -488,6 +508,8 @@ describe('AuthService — logout', () => {
           useValue: { signAsync: jest.fn(), verifyAsync: jest.fn() },
         },
         { provide: SessionsService, useValue: sessionsService },
+        { provide: MailService, useValue: mailStub },
+        { provide: AuthTokensService, useValue: tokensStub },
       ],
     }).compile();
 
