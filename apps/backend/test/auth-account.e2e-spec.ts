@@ -259,6 +259,51 @@ describe('Account lifecycle — reset, verification, profile (e2e)', () => {
     });
   });
 
+  describe('verification enforcement flag (Story 1.8)', () => {
+    afterEach(() => {
+      delete process.env.ENFORCE_EMAIL_VERIFICATION;
+    });
+
+    it('with enforcement off, an unverified user is not blocked', async () => {
+      const { accessToken } = await registerAndLogin(email());
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/categories')
+        .set('Authorization', `Bearer ${accessToken}`);
+      expect(res.status).not.toBe(403);
+    });
+
+    it('with enforcement on, data routes are blocked but account routes stay reachable', async () => {
+      const { accessToken, refreshToken } = await registerAndLogin(email());
+      process.env.ENFORCE_EMAIL_VERIFICATION = 'true';
+      const auth = { Authorization: `Bearer ${accessToken}` };
+
+      await request(app.getHttpServer())
+        .get('/api/v1/categories')
+        .set(auth)
+        .expect(403);
+
+      // Always retained: see the profile, resend the link, change the address, log out.
+      await request(app.getHttpServer())
+        .get('/api/v1/users/me')
+        .set(auth)
+        .expect(200);
+      await request(app.getHttpServer())
+        .patch('/api/v1/users/me')
+        .set(auth)
+        .send({ dependants: 1 })
+        .expect(200);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/verify/resend')
+        .set(auth)
+        .expect(201);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/logout')
+        .set(auth)
+        .expect(201);
+      expect(refreshToken).toBeDefined();
+    });
+  });
+
   describe('profile', () => {
     it('requires authentication', () =>
       request(app.getHttpServer()).get('/api/v1/users/me').expect(401));

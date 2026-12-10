@@ -23,6 +23,7 @@ import type { AuthenticatedUser } from './types/authenticated-user.type';
 import { MailService } from '../mail/mail.service';
 import { AuthTokensService } from '../tokens/auth-tokens.service';
 import { ConfirmResetDto } from './dto/confirm-reset.dto';
+import { defaultCategoryRows } from '../categories/default-categories';
 
 /**
  * Response message returned by /auth/register.
@@ -89,6 +90,9 @@ export class AuthService {
           passwordHash,
           firstName,
           lastName,
+          // Provisioned in the same statement as the account, so a user
+          // can never exist without categories (Story 2.1).
+          categories: { create: defaultCategoryRows() },
         },
         omit: {
           passwordHash: true,

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './components/AppShell';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { LoginPage } from './pages/LoginPage';
@@ -45,6 +46,7 @@ export default function App() {
                 element={<PlaceholderPage title="Goals" description="Goals arrive in a later release." />}
               />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings/categories" element={<CategoriesPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

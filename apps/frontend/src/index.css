@@ -423,3 +423,97 @@ button {
 a {
   color: var(--accent);
 }
+
+/* ---------- Categories ---------- */
+.cat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.back-btn {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.cat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cat-row:last-child {
+  border-bottom: 0;
+}
+
+.cat-edit {
+  width: 100%;
+}
+
+.seg-toggle {
+  display: flex;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.seg-toggle button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.seg-toggle button[aria-pressed='true'] {
+  background: var(--card);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+  margin: 0;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.field .choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--ink);
+  margin: 12px 0 6px;
+}
+
+.field .choice input {
+  width: auto;
+  min-height: 0;
+}

@@ -28,8 +28,10 @@ model User {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
-  sessions   Session[]
-  authTokens AuthToken[]
+  sessions     Session[]
+  authTokens   AuthToken[]
+  categories   Category[]
+  transactions Transaction[]
 
   @@map("users")
 }
@@ -79,4 +81,64 @@ model Session {
   @@index([userId])
   @@index([familyId])
   @@map("sessions")
+}
+
+enum CategoryType {
+  EXPENSE
+  INCOME
+}
+
+/// Per-user rows (not a shared table). Type is immutable after creation.
+model Category {
+  id         String       @id @default(uuid())
+  userId     String       @map("user_id")
+  name       String
+  /// lower(trim(name)); the unique index below makes case and spacing
+  /// variants collide in the database, not only in application code.
+  nameKey    String       @map("name_key")
+  type       CategoryType
+  icon       String?
+  colour     String?
+  /// Stable key of the starting category this row came from, so restore
+  /// does not depend on names (a renamed default is still that default).
+  defaultKey String?      @map("default_key")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@unique([userId, type, nameKey])
+  @@index([userId, type])
+  @@map("categories")
+}
+
+enum TransactionDirection {
+  EXPENSE
+  INCOME
+}
+
+model Transaction {
+  id          String               @id @default(uuid())
+  userId      String               @map("user_id")
+  /// Null is the uncategorised state: valid, never an error.
+  categoryId  String?              @map("category_id")
+  direction   TransactionDirection
+  /// Always positive integer paise; direction carries the sign.
+  amountMinor BigInt               @map("amount_minor")
+  /// Calendar date (YYYY-MM-DD), no time component.
+  txnDate     DateTime             @map("txn_date") @db.Date
+  merchant    String?
+  note        String?
+  deletedAt   DateTime?            @map("deleted_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id])
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, txnDate])
+  @@index([userId, categoryId])
+  @@index([userId, direction])
+  @@map("transactions")
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { resendVerification } from '../api/auth';
 import { ApiError } from '../api/client';
 import { updateProfile, type ProfileUpdate } from '../api/users';
@@ -208,6 +208,12 @@ export function SettingsPage() {
       <div style={{ marginTop: 16 }}>
         {!user.isEmailVerified && <VerificationCard />}
         <ProfileForm key={user.updatedAt} user={user} saved={saved} onSaved={setSaved} />
+        <div className="card">
+          <Link to="/settings/categories">Categories</Link>
+          <p className="muted" style={{ marginTop: 4 }}>
+            Rename, add or remove the categories your entries use.
+          </p>
+        </div>
         <div className="card">
           <button type="button" className="cta" style={{ marginTop: 0 }} onClick={handleLogout}>
             Log out
