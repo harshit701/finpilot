@@ -28,10 +28,13 @@ model User {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
-  sessions     Session[]
-  authTokens   AuthToken[]
-  categories   Category[]
-  transactions Transaction[]
+  sessions               Session[]
+  authTokens             AuthToken[]
+  categories             Category[]
+  transactions           Transaction[]
+  declaration            Declaration?
+  declaredObligations    DeclaredObligation[]
+  completenessDismissals CompletenessDismissal[]
 
   @@map("users")
 }
@@ -144,4 +147,68 @@ model Transaction {
   @@index([userId, categoryId])
   @@index([userId, direction])
   @@map("transactions")
+}
+
+enum CoverAnswer {
+  YES
+  NO
+  UNSURE
+}
+
+/// Epic 4: one wide row per user, with a timestamp per fact. A null value
+/// means unanswered; UNSURE and a saved amount of 0 are stated facts and so
+/// are different from null. Nothing here is a score, stage or rating.
+model Declaration {
+  userId           String       @id @map("user_id")
+  healthCover      CoverAnswer? @map("health_cover")
+  healthCoverAt    DateTime?    @map("health_cover_at")
+  termCover        CoverAnswer? @map("term_cover")
+  termCoverAt      DateTime?    @map("term_cover_at")
+  /// Integer paise. 0 is a stated fact; null is unknown.
+  savedMinor       BigInt?      @map("saved_minor")
+  savedAt          DateTime?    @map("saved_at")
+  /// When the regular-obligations question was answered (including "none").
+  obligationsAt    DateTime?    @map("obligations_at")
+  /// Set when the person hides the "may have changed" prompt; cleared when
+  /// they change or confirm something themselves.
+  staleDismissedAt DateTime?    @map("stale_dismissed_at")
+  /// Set when the person chooses "not now" on the offer to answer questions.
+  offerDismissedAt DateTime?    @map("offer_dismissed_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("declarations")
+}
+
+/// Itemised regular obligations (rent, EMIs, premiums): name plus monthly
+/// amount in integer paise, each with its own confirmation timestamp.
+model DeclaredObligation {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  name        String
+  amountMinor BigInt   @map("amount_minor")
+  confirmedAt DateTime @default(now()) @map("confirmed_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("declared_obligations")
+}
+
+/// Story 6.5: a person hid the completeness note for one period. The key is
+/// `<lens>:<period start>`, so hiding this month leaves other months alone.
+model CompletenessDismissal {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  periodKey   String   @map("period_key")
+  dismissedAt DateTime @default(now()) @map("dismissed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, periodKey])
+  @@map("completeness_dismissals")
 }

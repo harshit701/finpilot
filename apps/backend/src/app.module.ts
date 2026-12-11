@@ -6,6 +6,8 @@ import { UsersModule } from './users/users.module';
 import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { DeclarationModule } from './declaration/declaration.module';
+import { CompletenessModule } from './completeness/completeness.module';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
     CategoriesModule,
     TransactionsModule,
     DashboardModule,
+    DeclarationModule,
+    CompletenessModule,
   ],
   controllers: [],
   providers: [],

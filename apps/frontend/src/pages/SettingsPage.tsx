@@ -209,6 +209,12 @@ export function SettingsPage() {
         {!user.isEmailVerified && <VerificationCard />}
         <ProfileForm key={user.updatedAt} user={user} saved={saved} onSaved={setSaved} />
         <div className="card">
+          <Link to="/settings/situation">Your situation</Link>
+          <p className="muted" style={{ marginTop: 4 }}>
+            Insurance, money set aside and regular payments. All optional, and you can change them any time.
+          </p>
+        </div>
+        <div className="card">
           <Link to="/settings/categories">Categories</Link>
           <p className="muted" style={{ marginTop: 4 }}>
             Rename, add or remove the categories your entries use.
