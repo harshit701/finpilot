@@ -66,6 +66,8 @@ export interface ImportView {
   sampleRows: string[][];
   /** Row counts by state, once the columns are confirmed. */
   counts: Awaited<ReturnType<ImportRowsService['counts']>> | null;
+  /** What the commit did, once the import has been added. */
+  result: unknown;
 }
 
 /** A file name safe to store and show: no path, no control characters. */
@@ -157,6 +159,7 @@ export class ImportsService {
       suggestedMapping: det.suggestedMapping,
       mapping: (row.columnMapping as unknown as ColumnMapping | null) ?? null,
       sampleRows: samples.map((s) => s.rawData as unknown as string[]),
+      result: row.result ?? null,
       counts:
         withSamples && row.status !== 'UPLOADED'
           ? await this.rows.counts(row.id, row.userId)

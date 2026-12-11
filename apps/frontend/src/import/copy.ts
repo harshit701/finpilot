@@ -166,7 +166,70 @@ export const COPY = {
   catMore: 'Show more groups',
   allRowsMore: 'Show more rows',
   reviewSaved: 'Your changes are saved as you go. You can leave and come back to this import later.',
-  addComesNext: 'Adding these entries comes next.',
+  continueToPreview: 'Continue to preview',
+
+  // Step 4: preview and add
+  previewTitle: 'Review before adding',
+  previewIntro: 'This is exactly what will be added. Nothing has been added yet.',
+  previewSummaryTitle: 'What will be added',
+  sumToImport: (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'} to add`,
+  sumSkipped: (n: number) => `${n} possible ${n === 1 ? 'duplicate' : 'duplicates'} skipped`,
+  sumExcluded: (n: number) => `${n} ${n === 1 ? 'row' : 'rows'} left out`,
+  sumAttention: (n: number) => `${n} ${n === 1 ? 'row' : 'rows'} not added because they still need a look`,
+  sumUncategorised: (n: number) => `${n} without a category`,
+  sumMoneyIn: 'Money in',
+  sumMoneyOut: 'Money spent',
+  sumDates: (from: string, to: string) => `Dates ${from} to ${to}`,
+  sumNoDates: 'No dates yet',
+  previewRowsTitle: 'Every entry that will be added',
+  previewNoRows: 'There are no entries to add.',
+  previewAllSkipped:
+    'Every row was skipped as a possible duplicate or left out, so adding this import would not change your entries.',
+  addButton: (n: number) => `Add ${n} ${n === 1 ? 'entry' : 'entries'}`,
+  addNothing: 'Nothing to add',
+  adding: (n: number) => `Adding ${n} ${n === 1 ? 'entry' : 'entries'}`,
+  addingNote: 'All of them are added together. If anything stops it, none are.',
+  addFailed: 'Nothing was added. Your entries are unchanged, so you can try again.',
+  alreadyAdded: 'This import has already been added.',
+  backToReview: 'Back to review',
+
+  // Result
+  resultTitleDone: (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'} added`,
+  resultTitleNone: 'Nothing was added',
+  resultNoneBody:
+    'Every row was skipped as a possible duplicate or left out, so your entries are unchanged.',
+  resultBody: (skipped: number, excluded: number, uncategorised: number) =>
+    `${skipped} possible ${skipped === 1 ? 'duplicate was' : 'duplicates were'} skipped, ${excluded} ${excluded === 1 ? 'row was' : 'rows were'} left out and ${uncategorised} ${uncategorised === 1 ? 'entry has' : 'entries have'} no category.`,
+  resultMore: (attention: number) =>
+    `${attention} ${attention === 1 ? 'row was' : 'rows were'} not added because ${attention === 1 ? 'it' : 'they'} still needed a look.`,
+  undoCardTitle: 'Changed your mind?',
+  undoCardBody:
+    'You can remove everything from this import at once, now or later from Past imports. Entries you added by hand are not touched.',
+  undoButton: 'Undo this import',
+  seeHistory: 'See my history',
+  importAnother: 'Import another statement',
+  reversedTitle: 'This import was undone',
+  reversedBody: (n: number) =>
+    `${n} ${n === 1 ? 'entry was' : 'entries were'} removed. Entries you added by hand were not touched.`,
+
+  // Past imports and undo
+  pastTitle: 'Past imports',
+  pastRow: (rows: number, from: string, to: string) =>
+    `${rows} ${rows === 1 ? 'entry' : 'entries'} · ${from} to ${to}`,
+  pastRowNone: (rows: number) => `${rows} ${rows === 1 ? 'entry' : 'entries'}`,
+  pastUndone: 'Undone',
+  pastNone: 'No imports yet.',
+  undoDialogTitle: 'Undo this import?',
+  undoDialogBody: (n: number) =>
+    `This removes the ${n} ${n === 1 ? 'entry' : 'entries'} this import added. Entries you added by hand are not touched.`,
+  undoDialogEdited: (n: number) =>
+    `${n} of them ${n === 1 ? 'has' : 'have'} been edited since the import. ${n === 1 ? 'It' : 'They'} will be removed too.`,
+  undoDialogNothing: 'There is nothing left from this import to remove.',
+  undoKeep: 'Keep them',
+  undoConfirm: 'Undo this import',
+  undoConfirmEdited: 'Undo and remove edited entries',
+  undoDone: (n: number) => `Import undone. ${n} ${n === 1 ? 'entry' : 'entries'} removed.`,
+  undoAlready: 'This import was already undone.',
 
   // Shared
   loading: 'Loading…',

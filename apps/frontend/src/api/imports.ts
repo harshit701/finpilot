@@ -67,6 +67,8 @@ export interface ImportView {
   sampleRows: string[][];
   /** Row counts by state, once the columns are confirmed. */
   counts: RowCounts | null;
+  /** What the commit did, once the import has been added. */
+  result: CommitResult | null;
 }
 
 export interface MappingPreview {
@@ -181,7 +183,7 @@ export type RowStatus =
   | 'SUSPECTED_DUPLICATE'
   | 'CONFIRMED_NOT_DUPLICATE';
 
-export type RowsView = 'all' | 'attention' | 'duplicates' | 'excluded' | 'ready';
+export type RowsView = 'all' | 'attention' | 'duplicates' | 'excluded' | 'ready' | 'import';
 
 export interface RowCounts {
   total: number;
@@ -299,4 +301,55 @@ export function assignGroup(id: string, groupKey: string, direction: Direction, 
 
 export function acceptSuggestions(id: string) {
   return apiFetch<{ updated: number }>(`/imports/${enc(id)}/groups/accept-suggestions`, { method: 'POST' });
+}
+
+// ---- Preview, commit, history and reversal (Stories 5.7, 5.8) ----
+
+/** The same terms before and after adding: what goes in, and what does not. */
+export interface ImportSummary {
+  total: number;
+  toImport: number;
+  skippedDuplicates: number;
+  excluded: number;
+  needsAttention: number;
+  uncategorised: number;
+  moneyInMinor: number;
+  moneyOutMinor: number;
+  dateFrom: string | null;
+  dateTo: string | null;
+}
+
+export interface CommitResult extends ImportSummary {
+  imported: number;
+}
+
+export function getPreview(id: string, page: number, pageSize = 25) {
+  return apiFetch<{ status: ImportStatus; summary: ImportSummary; rows: RowsPage }>(
+    `/imports/${enc(id)}/preview?view=import&page=${page}&pageSize=${pageSize}`,
+  );
+}
+
+export function commitImport(id: string) {
+  return apiFetch<CommitResult>(`/imports/${enc(id)}/commit`, { method: 'POST' });
+}
+
+export interface ReversalPreview {
+  importId: string;
+  status: ImportStatus;
+  canReverse: boolean;
+  alreadyReversed: boolean;
+  willRemove: number;
+  editedCount: number;
+  edited: { id: string; date: string; amountMinor: number; description: string | null }[];
+}
+
+export function getReversal(id: string) {
+  return apiFetch<ReversalPreview>(`/imports/${enc(id)}/reversal`);
+}
+
+export function reverseImport(id: string, acknowledgeEdited: boolean) {
+  return apiFetch<{ alreadyReversed: boolean; removed: number; editedRemoved: number }>(
+    `/imports/${enc(id)}/reverse`,
+    { method: 'POST', body: JSON.stringify({ acknowledgeEdited }) },
+  );
 }

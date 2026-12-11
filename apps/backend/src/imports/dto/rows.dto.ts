@@ -30,8 +30,8 @@ class CalendarDate implements ValidatorConstraintInterface {
 
 export class RowsQueryDto {
   @IsOptional()
-  @IsIn(['all', 'attention', 'duplicates', 'excluded', 'ready'])
-  view?: 'all' | 'attention' | 'duplicates' | 'excluded' | 'ready';
+  @IsIn(['all', 'attention', 'duplicates', 'excluded', 'ready', 'import'])
+  view?: 'all' | 'attention' | 'duplicates' | 'excluded' | 'ready' | 'import';
 
   @IsOptional()
   @Transform(toNumber)
@@ -107,6 +107,14 @@ export class BulkDuplicatesDto {
   @IsOptional()
   @Validate(CalendarDate)
   to?: string;
+}
+
+/** Body of POST /imports/:id/reverse. */
+export class ReverseDto {
+  /** Required when some of the entries were edited after the import. */
+  @IsOptional()
+  @IsBoolean()
+  acknowledgeEdited?: boolean;
 }
 
 export class AssignGroupDto {

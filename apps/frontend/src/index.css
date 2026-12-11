@@ -1938,6 +1938,37 @@ a {
   font-size: 13px;
 }
 
+.imp-summary {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.imp-indeterminate span {
+  width: 40%;
+  animation: imp-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes imp-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imp-indeterminate span {
+    animation: none;
+    width: 100%;
+  }
+}
+
 .imp-btn {
   border: 1px solid var(--line);
   background: var(--soft);

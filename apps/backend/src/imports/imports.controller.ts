@@ -8,6 +8,7 @@ import {
   Delete,
   ExceptionFilter,
   Get,
+  HttpCode,
   HttpStatus,
   Param,
   PayloadTooLargeException,
@@ -29,11 +30,13 @@ import { CurrentUser } from '../auth/decorators/get-user.decorator';
 import type { RequestUser } from '../auth/types/authenticated-user.type';
 import { ImportsService } from './imports.service';
 import { ImportRowsService } from './imports-rows.service';
+import { ImportsCommitService } from './imports-commit.service';
 import {
   AssignGroupDto,
   BulkDuplicatesDto,
   GroupsQueryDto,
   PatchRowDto,
+  ReverseDto,
   RowsQueryDto,
 } from './dto/rows.dto';
 import { MappingBodyDto } from './dto/mapping.dto';
@@ -67,6 +70,7 @@ export class ImportsController {
   constructor(
     private readonly imports: ImportsService,
     private readonly rows: ImportRowsService,
+    private readonly commits: ImportsCommitService,
   ) {}
 
   /** The limits, so the screen can state them before anyone uploads. */
@@ -189,5 +193,36 @@ export class ImportsController {
   @Post(':id/groups/accept-suggestions')
   acceptSuggestions(@CurrentUser() user: RequestUser, @Param('id') id: string) {
     return this.rows.acceptSuggestions(user.id, id);
+  }
+
+  @Get(':id/preview')
+  preview(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Query() query: RowsQueryDto,
+  ) {
+    return this.commits.preview(user.id, id, query);
+  }
+
+  // Adding is its own explicit action, never a side effect of looking.
+  @Post(':id/commit')
+  @HttpCode(200)
+  commit(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.commits.commit(user.id, id);
+  }
+
+  @Get(':id/reversal')
+  reversal(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.commits.reversalPreview(user.id, id);
+  }
+
+  @Post(':id/reverse')
+  @HttpCode(200)
+  reverse(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Body() dto: ReverseDto,
+  ) {
+    return this.commits.reverse(user.id, id, dto.acknowledgeEdited === true);
   }
 }

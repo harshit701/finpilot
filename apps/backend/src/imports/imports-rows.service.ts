@@ -440,6 +440,8 @@ export class ImportRowsService {
         return { in: ['EXCLUDED'] };
       case 'ready':
         return { in: ['READY'] };
+      case 'import':
+        return { in: ['READY', 'CONFIRMED_NOT_DUPLICATE'] };
       default:
         return undefined;
     }
