@@ -1241,3 +1241,170 @@ a {
     font-size: 22px;
   }
 }
+
+/* ---------- Goals (Epic 8) ---------- */
+.goals-intro {
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.goal-h2 {
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin: 22px 4px 10px;
+}
+
+.goal-h2-in-card {
+  margin: 0 0 4px;
+}
+
+.goal-h4 {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+
+.goal-card {
+  margin-top: 16px;
+}
+
+.goal-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.goal-ring {
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.goal-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-name {
+  font-size: 17px;
+  margin: 0 0 2px;
+  overflow-wrap: anywhere;
+}
+
+.goal-sub {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.goal-observed {
+  margin-top: 12px;
+}
+
+.goal-projection {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.goal-projection p + p {
+  margin-top: 6px;
+}
+
+.goal-incomplete {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.goal-incomplete ul,
+.goal-connection ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.goal-basis,
+.goal-connection {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.goal-connection {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.goal-explore {
+  margin-top: 10px;
+}
+
+.goal-explore-row {
+  display: flex;
+  gap: 8px;
+}
+
+.goal-explore-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.goal-result {
+  min-height: 1.5em;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.goal-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.goal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.goal-btn:focus-visible,
+.goal-explore .chip:focus-visible,
+.goal-card .link-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.goal-empty p,
+.goal-shared {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.goal-shared {
+  color: var(--mute);
+}

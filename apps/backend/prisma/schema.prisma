@@ -32,6 +32,12 @@ model User {
   authTokens   AuthToken[]
   categories   Category[]
   transactions Transaction[]
+  goals        Goal[]
+
+  /// Activity timestamps recorded now so re-engagement email can be built
+  /// later without a migration (Story 9.7). Never shown to the person.
+  lastLoginAt       DateTime? @map("last_login_at")
+  lastTransactionAt DateTime? @map("last_transaction_at")
 
   @@map("users")
 }
@@ -144,4 +150,37 @@ model Transaction {
   @@index([userId, categoryId])
   @@index([userId, direction])
   @@map("transactions")
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+}
+
+/// Epic 8. Nothing here stores a projection or a progress figure beyond the
+/// declared starting point: both are computed from live transactions at read
+/// time, so they can never drift from what has been recorded.
+model Goal {
+  id                String     @id @default(uuid())
+  userId            String     @map("user_id")
+  name              String
+  /// Integer paise.
+  targetAmountMinor BigInt     @map("target_amount_minor")
+  /// The starting point declared by the person. Integer paise.
+  savedAmountMinor  BigInt     @default(0) @map("saved_amount_minor")
+  /// Calendar date (YYYY-MM-DD), optional.
+  targetDate        DateTime?  @map("target_date") @db.Date
+  note              String?
+  status            GoalStatus @default(ACTIVE)
+  /// When it was marked complete or abandoned; cleared on restore. Observed
+  /// surplus stops counting from this moment.
+  closedAt          DateTime?  @map("closed_at")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("goals")
 }

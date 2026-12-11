@@ -117,6 +117,7 @@ export class TransactionsService {
           clientRequestId: dto.clientRequestId ?? null,
         },
       });
+      await this.recordActivity(userId);
       return this.view(row);
     } catch (err) {
       // Two simultaneous submits with one key: the loser returns the winner.
@@ -126,6 +127,15 @@ export class TransactionsService {
       }
       throw err;
     }
+  }
+
+  /** Story 9.7: when someone last recorded an entry, for later re-engagement. */
+  private recordActivity(userId: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { lastTransactionAt: new Date() },
+      select: { id: true },
+    });
   }
 
   private findByRequestId(userId: string, clientRequestId: string) {
