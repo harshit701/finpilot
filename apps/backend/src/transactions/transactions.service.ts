@@ -23,6 +23,8 @@ export interface TransactionView {
   date: string;
   categoryId: string | null;
   note: string | null;
+  /** The import that created this entry, or null for one entered by hand. */
+  importId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -71,6 +73,7 @@ export class TransactionsService {
       date: fromDateOnly(row.txnDate),
       categoryId: row.categoryId,
       note: row.note,
+      importId: row.importId,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };
@@ -257,6 +260,9 @@ export class TransactionsService {
     if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
     if (dto.note !== undefined) data.note = dto.note;
     if (Object.keys(data).length === 0) return this.view(existing);
+    // An edit to an imported entry is remembered, so undoing the import can
+    // warn before it removes work the person has done since.
+    if (existing.importId) data.editedSinceImport = true;
 
     // Last write wins; the response is the stored state, not the request.
     const row = await this.prisma.transaction.update({

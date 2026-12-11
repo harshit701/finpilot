@@ -36,6 +36,9 @@ model User {
   declaredObligations    DeclaredObligation[]
   completenessDismissals CompletenessDismissal[]
   goals                  Goal[]
+  imports                Import[]
+  savedMappings          SavedMapping[]
+  duplicateDecisions     DuplicateDecision[]
   educationDeliveries    EducationDelivery[]
   observationDismissals  ObservationDismissal[]
 
@@ -143,13 +146,19 @@ model Transaction {
   note            String?
   /// Client-generated key so a double submit or retry creates one row.
   clientRequestId String?              @map("client_request_id")
+  /// Set when the entry was created by an import (Story 5.7); null for manual entries.
+  importId          String?            @map("import_id")
+  /// True once the person has edited an imported entry, so reversal can warn (Story 5.8).
+  editedSinceImport Boolean            @default(false) @map("edited_since_import")
   deletedAt       DateTime?            @map("deleted_at")
   createdAt       DateTime             @default(now()) @map("created_at")
   updatedAt       DateTime             @updatedAt @map("updated_at")
 
   user     User      @relation(fields: [userId], references: [id])
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  import   Import?   @relation(fields: [importId], references: [id])
 
+  @@index([importId])
   @@unique([userId, clientRequestId])
   @@index([userId, txnDate])
   @@index([userId, categoryId])
@@ -308,4 +317,135 @@ model Goal {
 
   @@index([userId, status])
   @@map("goals")
+}
+
+// ---------------------------------------------------------------------------
+// Epic 5: Import. Nothing here is a transaction until an import is committed.
+// ---------------------------------------------------------------------------
+
+enum ImportStatus {
+  UPLOADED
+  MAPPED
+  PREVIEWED
+  COMMITTED
+  REVERSED
+}
+
+enum ImportRowStatus {
+  READY
+  NEEDS_ATTENTION
+  UNUSABLE
+  EXCLUDED
+  SUSPECTED_DUPLICATE
+  CONFIRMED_NOT_DUPLICATE
+}
+
+/// One upload session. The state machine across Stories 5.1 to 5.8.
+model Import {
+  id                String       @id @default(uuid())
+  userId            String       @map("user_id")
+  fileName          String       @map("file_name")
+  /// "csv" or "xlsx", decided from the file's content.
+  fileFormat        String       @map("file_format")
+  status            ImportStatus @default(UPLOADED)
+  /// The heading row exactly as found, one string per column.
+  headers           Json
+  /// Findings about the file shown to the person (merged cells and the like).
+  notices           Json         @default("[]")
+  /// Hash of the normalised heading row; the key for saved mappings.
+  sourceFingerprint String       @map("source_fingerprint")
+  /// What detection suggested, kept so a session can be resumed unchanged.
+  detection         Json
+  /// The confirmed role of each column (Story 5.3). Null until confirmed.
+  columnMapping     Json?        @map("column_mapping")
+  rowCount          Int          @map("row_count")
+  dateRangeStart    DateTime?    @map("date_range_start") @db.Date
+  dateRangeEnd      DateTime?    @map("date_range_end") @db.Date
+  uploadedAt        DateTime     @default(now()) @map("uploaded_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  committedAt       DateTime?    @map("committed_at")
+  reversedAt        DateTime?    @map("reversed_at")
+  /// What the commit did, in the same terms as the preview (Story 5.7).
+  result            Json?
+
+  user User        @relation(fields: [userId], references: [id])
+  rows         ImportRow[]
+  transactions Transaction[]
+
+  @@index([userId, status])
+  @@index([userId, uploadedAt])
+  @@map("imports")
+}
+
+/// Staging area: every row of an uploaded file, as read, before commit.
+model ImportRow {
+  id                String                @id @default(uuid())
+  importId          String                @map("import_id")
+  /// Repeated from the import so every query can filter by owner directly.
+  userId            String                @map("user_id")
+  /// Order in the file, starting at 1 for the first data row.
+  position          Int
+  /// Line (CSV) or sheet row (XLSX) in the original file, for messages.
+  sourceRow         Int                   @map("source_row")
+  /// The cells exactly as read, so a correction never needs a re-upload.
+  rawData           Json                  @map("raw_data")
+  parsedDate        DateTime?             @map("parsed_date") @db.Date
+  /// Integer paise, positive; direction carries the sign.
+  parsedAmountMinor BigInt?               @map("parsed_amount_minor")
+  parsedDirection   TransactionDirection? @map("parsed_direction")
+  parsedDescription String?               @map("parsed_description")
+  rowStatus         ImportRowStatus       @default(NEEDS_ATTENTION) @map("row_status")
+  problemReason     String?               @map("problem_reason")
+  /// Set by bulk categorisation (Story 5.6). Plain id: a deleted category is read as none.
+  parsedCategoryId  String?               @map("parsed_category_id")
+  /// True when the app left the row out (zero amount, balance line), not the person.
+  autoExcluded      Boolean               @default(false) @map("auto_excluded")
+  duplicateOfTransactionId String?        @map("duplicate_of_transaction_id")
+  duplicateOfRowId  String?               @map("duplicate_of_row_id")
+  /// "possible" or "likely": how strongly the evidence points at a duplicate.
+  duplicateConfidence String?             @map("duplicate_confidence")
+  similarityGroup   String?               @map("similarity_group")
+  rowKey            String?               @map("row_key")
+  /// The transaction this row became on commit (Story 5.7).
+  transactionId     String?               @map("transaction_id")
+
+  import Import @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([importId, position])
+  @@index([importId, rowStatus])
+  @@index([userId])
+  @@index([importId, similarityGroup])
+  @@index([userId, rowKey])
+  @@map("import_rows")
+}
+
+/// Column mapping memory, keyed by the shape of the heading row (not by bank).
+model SavedMapping {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  sourceFingerprint String   @map("source_fingerprint")
+  mapping           Json
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, sourceFingerprint])
+  @@map("saved_mappings")
+}
+
+/// An earlier answer to "is this row a duplicate?" (Story 5.5). The pair is the
+/// incoming row's key and what it was judged against: an existing transaction
+/// id, or empty for a match inside the same file. Asked once, not twice.
+model DuplicateDecision {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  rowKey     String   @map("row_key")
+  matchedRef String   @default("") @map("matched_ref")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, rowKey, matchedRef])
+  @@map("duplicate_decisions")
 }

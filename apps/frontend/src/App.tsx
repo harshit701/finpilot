@@ -8,9 +8,9 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { HistoryPage } from './pages/HistoryPage';
+import { ImportPage } from './pages/ImportPage';
 import { LearnPage } from './pages/LearnPage';
 import { LoginPage } from './pages/LoginPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -33,10 +33,8 @@ export default function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/add" element={<Navigate to="/" replace />} />
-              <Route
-                path="/import"
-                element={<PlaceholderPage title="Import a statement" description="Statement import arrives in a later release." />}
-              />
+              <Route path="/import" element={<ImportPage />} />
+              <Route path="/import/:importId" element={<ImportPage />} />
               <Route path="/learn" element={<LearnPage />} />
               <Route path="/goals" element={<GoalsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
