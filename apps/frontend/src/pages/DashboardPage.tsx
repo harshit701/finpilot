@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 import { getDashboard, type BreakdownEntry, type Dashboard, type DashboardPeriod, type DashboardRange } from '../api/dashboard';
 import { LogoMark } from '../components/Logo';
 import { formatDay, formatPeriodLabel, todayInIST } from '../dates';
+import { CompletenessNote } from '../declaration/CompletenessNote';
+import { YourBasicsCard } from '../declaration/YourBasicsCard';
 import { useEntry } from '../entry/EntryContext';
 import { formatRupees } from '../money';
 import { ComparisonCard } from '../understanding/ComparisonCard';
@@ -322,6 +324,12 @@ export function DashboardPage() {
                   </div>
                 ) : (
                   <>
+                    <CompletenessNote
+                      completeness={data.completeness}
+                      period={data.period}
+                      anchor={range.from}
+                      onDismissed={(next) => setData((cur) => (cur ? { ...cur, completeness: next } : cur))}
+                    />
                     <section className="card" aria-label="Totals for this period">
                       <div className="dash-figures">
                         <div className="dash-figure-wrap">
@@ -375,6 +383,7 @@ export function DashboardPage() {
                     />
                   </>
                 )}
+                <YourBasicsCard />
               </div>
             )}
           </>

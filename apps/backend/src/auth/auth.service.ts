@@ -154,7 +154,22 @@ export class AuthService {
     );
     const accessToken = await this.generateAccessToken(user, session.id);
 
+    await this.recordLogin(user.id);
+
     return { accessToken, refreshToken };
+  }
+
+  /** Story 9.7: last-login time for later re-engagement. Never blocks a login. */
+  private async recordLogin(userId: string) {
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { lastLoginAt: new Date() },
+        select: { id: true },
+      });
+    } catch {
+      // Best effort: failing to note the time must not fail a sign-in.
+    }
   }
 
   me(user: AuthenticatedUser) {

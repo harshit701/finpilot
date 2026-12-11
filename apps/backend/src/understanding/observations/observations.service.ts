@@ -11,6 +11,7 @@ import {
   type Period,
 } from '../../common/calendar';
 import { entriesText } from '../../common/format';
+import { CompletenessService } from '../../completeness/completeness.service';
 import { ContentService } from '../content/content.service';
 import {
   EducationService,
@@ -62,6 +63,7 @@ export class ObservationsService {
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly education: EducationService,
+    private readonly completeness: CompletenessService,
   ) {}
 
   /**
@@ -95,6 +97,20 @@ export class ObservationsService {
       chosen.map((c) => c.explainKey),
     );
 
+    // Story 6.5 state: an observation drawn from data that may be incomplete
+    // says so. The recorded-spending note is that signal itself, so it needs
+    // no second note.
+    const state = await this.completeness.forPeriod(
+      userId,
+      period,
+      ctx.full,
+      ctx.today,
+    );
+    const note =
+      state.status === 'may_be_incomplete'
+        ? await this.content.text('observation.data_note', {})
+        : null;
+
     const items: ObservationView[] = [];
     for (const c of chosen) {
       const body = await this.content.resolve(c.contentKey, c.vars);
@@ -116,7 +132,7 @@ export class ObservationsService {
         version: body.version,
         text: body.paragraphs.join(' '),
         basedOn: basis.paragraphs.join(' '),
-        dataNote: null,
+        dataNote: c.rule === 'logged_low' ? null : note,
         evidence: c.evidence,
         explain: e
           ? {

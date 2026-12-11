@@ -22,6 +22,7 @@ import {
   type CategoryChange,
   type CategoryFigure,
 } from './comparison';
+import { CompletenessService } from '../completeness/completeness.service';
 
 export interface BreakdownEntry {
   /** Null is the uncategorised entry, always listed in its own right. */
@@ -42,6 +43,7 @@ export class DashboardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
+    private readonly completeness: CompletenessService,
   ) {}
 
   async get(userId: string, period: Period, anchor?: string) {
@@ -146,6 +148,13 @@ export class DashboardService {
       },
       breakdown: { expense, income },
       comparison,
+      // Story 6.5: describes the data, never the person; see src/completeness.
+      completeness: await this.completeness.forPeriod(
+        userId,
+        period,
+        range,
+        today,
+      ),
     };
   }
 

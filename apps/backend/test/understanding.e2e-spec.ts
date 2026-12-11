@@ -350,7 +350,11 @@ describeDb('Understanding layer (e2e, real test database)', () => {
       expect(o.basedOn).toMatch(
         /^Based on 3 entries in Food & dining, \d+ \w+ to \d+ \w+/,
       );
-      expect(o.dataNote).toBeNull();
+      // Drawn from data the completeness signal (6.5) may flag, it says so plainly.
+      expect([
+        null,
+        'Some entries may be missing, so this may not show the full picture.',
+      ]).toContain(o.dataNote);
       // Every observation routes into the concept behind it.
       expect(o.explain).toMatchObject({
         contentKey: 'concept.comparison',

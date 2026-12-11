@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { CompletenessModule } from '../completeness/completeness.module';
 import { ContentService } from './content/content.service';
 import { FiguresService } from './figures.service';
 import { EducationController } from './education/education.controller';
@@ -9,7 +10,7 @@ import { ObservationsService } from './observations/observations.service';
 
 /** Epic 7: the content store, concept education and situational observations. */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, CompletenessModule],
   controllers: [EducationController, ObservationsController],
   providers: [
     ContentService,

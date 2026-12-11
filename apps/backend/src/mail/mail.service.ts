@@ -12,8 +12,9 @@ export interface MailMessage {
  * Transactional email over Nodemailer + Gmail SMTP (v1 decision). Delivery
  * failures are logged and swallowed: callers must never surface them, since
  * a visible failure would act as an account-existence signal (Stories 1.5,
- * 1.8). When SMTP is not configured the message is logged instead, so local
- * development works without credentials.
+ * 1.8). When SMTP is not configured the message is printed to a dev mailbox
+ * instead (outside production), so local development works without
+ * credentials.
  */
 @Injectable()
 export class MailService {
@@ -38,9 +39,24 @@ export class MailService {
 
   async send(message: MailMessage): Promise<void> {
     if (!this.transporter) {
+      // The log line never carries the body: it would contain the emailed
+      // link (Story 9.7). Locally the message is shown in a dev mailbox that
+      // is plain terminal output, not a log, and never in production or tests.
       this.logger.warn(
-        `SMTP not configured; email to ${message.to} not sent. Subject: "${message.subject}"\n${message.text}`,
+        `SMTP not configured; an email was not sent. Subject: "${message.subject}"`,
       );
+      if (!['production', 'test'].includes(process.env.NODE_ENV ?? '')) {
+        process.stdout.write(
+          `
+--- dev mailbox: to ${message.to} ---
+${message.subject}
+
+${message.text}
+--- end ---
+
+`,
+        );
+      }
       return;
     }
 
@@ -51,7 +67,7 @@ export class MailService {
       });
     } catch (err) {
       this.logger.error(
-        `Failed to deliver "${message.subject}" to ${message.to}`,
+        `Failed to deliver "${message.subject}"`,
         err instanceof Error ? err.stack : undefined,
       );
     }
