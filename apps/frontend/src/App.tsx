@@ -9,6 +9,7 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ImportPage } from './pages/ImportPage';
+import { LearnPage } from './pages/LearnPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -35,10 +36,7 @@ export default function App() {
               <Route path="/add" element={<Navigate to="/" replace />} />
               <Route path="/import" element={<ImportPage />} />
               <Route path="/import/:importId" element={<ImportPage />} />
-              <Route
-                path="/learn"
-                element={<PlaceholderPage title="Learn" description="Explanations of the ideas behind your numbers will live here." />}
-              />
+              <Route path="/learn" element={<LearnPage />} />
               <Route path="/goals" element={<GoalsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/settings/categories" element={<CategoriesPage />} />

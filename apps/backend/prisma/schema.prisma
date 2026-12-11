@@ -39,6 +39,8 @@ model User {
   imports                Import[]
   savedMappings          SavedMapping[]
   duplicateDecisions     DuplicateDecision[]
+  educationDeliveries    EducationDelivery[]
+  observationDismissals  ObservationDismissal[]
 
   /// Activity timestamps recorded now so re-engagement email can be built
   /// later without a migration (Story 9.7). Never shown to the person.
@@ -162,6 +164,62 @@ model Transaction {
   @@index([userId, categoryId])
   @@index([userId, direction])
   @@map("transactions")
+}
+
+// ---------------------------------------------------------------------------
+// Epic 7: understanding layer (content store, read state, dismissals)
+// ---------------------------------------------------------------------------
+
+/// Every piece of user-facing education and observation wording, addressed by
+/// a stable key. Revised in the database, not in a deployment. `version` moves
+/// only on a substantive revision; tone-only edits leave it alone so decay is
+/// not reset for everyone. Null `reviewedAgainstToneAt` keeps a row unreachable
+/// outside local development (Story 7.6).
+model EducationContent {
+  contentKey            String    @id @map("content_key")
+  version               Int       @default(1)
+  title                 String
+  summary               String?
+  /// Where it is listed on the Learn screen: "essentials" or "concepts".
+  contentGroup          String    @map("content_group")
+  sortOrder             Int       @default(0) @map("sort_order")
+  bodyTemplate          String    @map("body_template")
+  reviewedAgainstToneAt DateTime? @map("reviewed_against_tone_at")
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@map("education_content")
+}
+
+/// What a person has been shown, per person and per piece of content.
+model EducationDelivery {
+  userId         String    @map("user_id")
+  contentKey     String    @map("content_key")
+  /// The version they saw, so a later substantive revision reads as new.
+  contentVersion Int       @map("content_version")
+  firstShownAt   DateTime  @map("first_shown_at")
+  lastShownAt    DateTime  @map("last_shown_at")
+  /// Views of this version; drives reduced prompting after the first couple.
+  shownCount     Int       @default(1) @map("shown_count")
+  /// A stronger signal than viewing: stops passive prompting altogether.
+  dismissedAt    DateTime? @map("dismissed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, contentKey])
+  @@map("education_deliveries")
+}
+
+/// Observations are computed at request time and never stored; only the
+/// person's decision to hide one is.
+model ObservationDismissal {
+  userId         String   @map("user_id")
+  observationKey String   @map("observation_key")
+  dismissedAt    DateTime @default(now()) @map("dismissed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, observationKey])
+  @@map("observation_dismissals")
 }
 
 enum CoverAnswer {
