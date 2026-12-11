@@ -11,6 +11,7 @@ import {
   type Period,
 } from '../common/calendar';
 import { allocateShares } from '../common/money';
+import { CompletenessService } from '../completeness/completeness.service';
 
 export interface BreakdownEntry {
   /** Null is the uncategorised entry, always listed in its own right. */
@@ -26,7 +27,10 @@ const UNCATEGORISED = 'Uncategorised';
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly completeness: CompletenessService,
+  ) {}
 
   async get(userId: string, period: Period, anchor?: string) {
     const today = todayInIST();
@@ -115,6 +119,13 @@ export class DashboardService {
         count,
       },
       breakdown: { expense, income },
+      // Story 6.5: describes the data, never the person; see src/completeness.
+      completeness: await this.completeness.forPeriod(
+        userId,
+        period,
+        range,
+        today,
+      ),
     };
   }
 }
