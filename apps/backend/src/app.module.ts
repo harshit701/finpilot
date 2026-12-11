@@ -6,6 +6,7 @@ import { UsersModule } from './users/users.module';
 import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { UnderstandingModule } from './understanding/understanding.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     CategoriesModule,
     TransactionsModule,
     DashboardModule,
+    UnderstandingModule,
   ],
   controllers: [],
   providers: [],

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { liveScope } from '../transactions/scope';
 import {
+  addDays,
   daysBetweenInclusive,
   fromDateOnly,
   periodRange,
@@ -11,6 +12,16 @@ import {
   type Period,
 } from '../common/calendar';
 import { allocateShares } from '../common/money';
+import { entriesText } from '../common/format';
+import { windowText } from '../understanding/observations/rules/util';
+import { ContentService } from '../understanding/content/content.service';
+import {
+  changeOf,
+  compareCategories,
+  whyUnavailable,
+  type CategoryChange,
+  type CategoryFigure,
+} from './comparison';
 
 export interface BreakdownEntry {
   /** Null is the uncategorised entry, always listed in its own right. */
@@ -24,9 +35,14 @@ export interface BreakdownEntry {
 
 const UNCATEGORISED = 'Uncategorised';
 
+type Vars = Record<string, string | number | boolean | null>;
+
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly content: ContentService,
+  ) {}
 
   async get(userId: string, period: Period, anchor?: string) {
     const today = todayInIST();
@@ -91,6 +107,20 @@ export class DashboardService {
     const incomeMinor = sum(income);
     const expenseMinor = sum(expense);
 
+    const comparison = await this.compare({
+      userId,
+      period,
+      effective,
+      today,
+      range,
+      inProgress,
+      earliestDate,
+      totals: { incomeMinor, expenseMinor, count },
+      expense,
+      income,
+      byId,
+    });
+
     return {
       period,
       range: {
@@ -115,6 +145,214 @@ export class DashboardService {
         count,
       },
       breakdown: { expense, income },
+      comparison,
+    };
+  }
+
+  /**
+   * Story 6.4. Compares this period with the equivalent previous one, like
+   * for like while the current period is still in progress, and says so
+   * plainly when a comparison would not mean anything.
+   */
+  private async compare(input: {
+    userId: string;
+    period: Period;
+    effective: string;
+    today: string;
+    range: { from: string; to: string; days: number };
+    inProgress: boolean;
+    earliestDate: string | null;
+    totals: { incomeMinor: number; expenseMinor: number; count: number };
+    expense: BreakdownEntry[];
+    income: BreakdownEntry[];
+    byId: Map<string, { name: string; colour: string | null }>;
+  }) {
+    const { userId, period, range, inProgress, earliestDate } = input;
+    const prevFull = periodRange(
+      period,
+      shiftPeriod(period, input.effective, -1),
+    );
+    const currentTo = inProgress ? input.today : range.to;
+    const currentDays = daysBetweenInclusive(range.from, currentTo);
+    // The same elapsed stretch of the earlier period, never beyond its end.
+    const clipped = addDays(prevFull.from, currentDays - 1);
+    const prevTo = inProgress && clipped < prevFull.to ? clipped : prevFull.to;
+    const prevDays = daysBetweenInclusive(prevFull.from, prevTo);
+    const lengthDiffers = prevDays !== currentDays;
+
+    const base = {
+      current: { from: range.from, to: currentTo, days: currentDays },
+      previous: {
+        from: prevFull.from,
+        to: prevTo,
+        days: prevDays,
+        periodFrom: prevFull.from,
+        periodTo: prevFull.to,
+      },
+      likeForLike: inProgress,
+      lengthDiffers,
+    };
+
+    const hasEarlier = earliestDate !== null && earliestDate <= prevTo;
+    const groups = hasEarlier
+      ? await this.prisma.transaction.groupBy({
+          by: ['direction', 'categoryId'],
+          where: {
+            ...liveScope(userId),
+            txnDate: {
+              gte: toDateOnly(prevFull.from),
+              lte: toDateOnly(prevTo),
+            },
+          },
+          _sum: { amountMinor: true },
+          _count: { _all: true },
+        })
+      : [];
+    const prevCount = groups.reduce((a, g) => a + g._count._all, 0);
+
+    const reason = whyUnavailable({
+      earliestDate,
+      previousFrom: prevFull.from,
+      previousTo: prevTo,
+      previousCount: prevCount,
+      currentCount: input.totals.count,
+    });
+    const vars: Vars = {
+      unit: period,
+      currentWindow: windowText(range.from, currentTo, input.today),
+      previousWindow: windowText(prevFull.from, prevTo, input.today),
+      currentDays,
+      previousDays: prevDays,
+      earliest: earliestDate,
+      entriesText: entriesText(prevCount),
+      one: prevCount === 1,
+    };
+
+    if (reason) {
+      const message = await this.content.text(
+        `comparison.unavailable.${reason}`,
+        vars,
+      );
+      return {
+        status: 'unavailable' as const,
+        reason,
+        message,
+        ...base,
+        notes: [] as string[],
+      };
+    }
+
+    const sumOf = (d: 'EXPENSE' | 'INCOME') =>
+      groups
+        .filter((g) => g.direction === d)
+        .reduce((a, g) => a + Number(g._sum.amountMinor ?? 0n), 0);
+    const prevIncome = sumOf('INCOME');
+    const prevExpense = sumOf('EXPENSE');
+
+    const previousFigures = (d: 'EXPENSE' | 'INCOME'): CategoryFigure[] =>
+      groups
+        .filter((g) => g.direction === d)
+        .map((g) => {
+          const c = g.categoryId ? input.byId.get(g.categoryId) : undefined;
+          return {
+            categoryId: g.categoryId,
+            name: c?.name ?? UNCATEGORISED,
+            colour: c?.colour ?? null,
+            amountMinor: Number(g._sum.amountMinor ?? 0n),
+          };
+        });
+    const currentFigures = (entries: BreakdownEntry[]): CategoryFigure[] =>
+      entries.map((e) => ({
+        categoryId: e.categoryId,
+        name: e.name,
+        colour: e.colour,
+        amountMinor: e.amountMinor,
+      }));
+
+    const incomeChange = changeOf(input.totals.incomeMinor, prevIncome);
+    const expenseChange = changeOf(input.totals.expenseMinor, prevExpense);
+    const surplusChange = changeOf(
+      input.totals.incomeMinor - input.totals.expenseMinor,
+      prevIncome - prevExpense,
+      false,
+    );
+    const catExpense = compareCategories(
+      currentFigures(input.expense),
+      previousFigures('EXPENSE'),
+    );
+    const catIncome = compareCategories(
+      currentFigures(input.income),
+      previousFigures('INCOME'),
+    );
+
+    // Every sentence comes from the content store, in one query.
+    const requests: { key: string; vars: Vars }[] = [];
+    const slots: { kind: string; index: number }[] = [];
+    const ask = (kind: string, index: number, key: string, extra: Vars) => {
+      requests.push({ key, vars: { ...vars, ...extra } });
+      slots.push({ kind, index });
+    };
+    if (inProgress) ask('note', 0, 'comparison.like_for_like', {});
+    if (lengthDiffers) ask('note', 1, 'comparison.length_differs', {});
+    if (incomeChange.state === 'previous_zero') {
+      ask('total:income', 0, 'comparison.previous_zero', { what: 'money in' });
+    }
+    if (expenseChange.state === 'previous_zero') {
+      ask('total:expense', 0, 'comparison.previous_zero', {
+        what: 'money out',
+      });
+    }
+    const groupsOfRows = [
+      ['cat:expense', catExpense],
+      ['cat:income', catIncome],
+    ] as const;
+    for (const [kind, rows] of groupsOfRows) {
+      rows.forEach((r, i) => {
+        if (r.categoryState === 'new') {
+          ask(kind, i, 'comparison.category_new', {});
+        } else if (r.categoryState === 'none_now') {
+          ask(kind, i, 'comparison.category_none_now', {
+            previous: r.previousMinor,
+          });
+        }
+      });
+    }
+    const resolved = await this.content.resolveMany(requests);
+    const notes: string[] = [];
+    const totalNotes: Record<string, string> = {};
+    const catNotes = new Map<string, string>();
+    resolved.forEach((r, i) => {
+      if (!r) return;
+      const text = r.paragraphs.join(' ');
+      const { kind, index } = slots[i];
+      if (kind === 'note') notes[index] = text;
+      else if (kind.startsWith('total:')) totalNotes[kind.slice(6)] = text;
+      else catNotes.set(`${kind}:${index}`, text);
+    });
+    const withNotes = (
+      kind: string,
+      rows: Omit<CategoryChange, 'note'>[],
+    ): CategoryChange[] =>
+      rows.map((r, i) => ({
+        ...r,
+        note: catNotes.get(`${kind}:${i}`) ?? null,
+      }));
+
+    return {
+      status: 'available' as const,
+      reason: null,
+      message: null,
+      ...base,
+      notes: notes.filter((n): n is string => typeof n === 'string'),
+      totals: {
+        income: { ...incomeChange, note: totalNotes.income ?? null },
+        expense: { ...expenseChange, note: totalNotes.expense ?? null },
+        surplus: { ...surplusChange, note: null },
+      },
+      categories: {
+        expense: withNotes('cat:expense', catExpense),
+        income: withNotes('cat:income', catIncome),
+      },
     };
   }
 }

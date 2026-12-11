@@ -6,6 +6,10 @@ import { LogoMark } from '../components/Logo';
 import { formatPeriodLabel, todayInIST } from '../dates';
 import { useEntry } from '../entry/EntryContext';
 import { formatRupees } from '../money';
+import { ComparisonCard } from '../understanding/ComparisonCard';
+import { HelpButton } from '../understanding/ExplainDialog';
+import { ObservationsSection } from '../understanding/ObservationsSection';
+import { COPY } from '../understanding/copy';
 
 const LENS_KEY = 'finpilot.dashboard.lens';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,6 +96,7 @@ function Breakdown({
     <section className="card" aria-labelledby={id}>
       <h2 id={id} className="dash-h2">
         {title}
+        {direction === 'expense' && <HelpButton contentKey="concept.breakdown" label={COPY.helpBreakdown} />}
       </h2>
       <ul className="bd-list">
         {head.map((e) => (
@@ -320,27 +325,40 @@ export function DashboardPage() {
                   <>
                     <section className="card" aria-label="Totals for this period">
                       <div className="dash-figures">
-                        <Link to={historyHref(range, 'income')} className="dash-figure">
-                          <span className="dash-figure-label">In</span>
-                          <span className="dash-figure-value num">{formatRupees(data.totals.incomeMinor)}</span>
-                        </Link>
-                        <Link to={historyHref(range, 'expense')} className="dash-figure">
-                          <span className="dash-figure-label">Out</span>
-                          <span className="dash-figure-value num">{formatRupees(data.totals.expenseMinor)}</span>
-                        </Link>
-                        <Link to={historyHref(range)} className="dash-figure">
-                          <span className="dash-figure-label">Difference</span>
-                          <span className="dash-figure-value num">
-                            {data.totals.surplusMinor < 0
-                              ? `−${formatRupees(-data.totals.surplusMinor)}`
-                              : formatRupees(data.totals.surplusMinor)}
-                          </span>
-                        </Link>
+                        <div className="dash-figure-wrap">
+                          <Link to={historyHref(range, 'income')} className="dash-figure">
+                            <span className="dash-figure-label">In</span>
+                            <span className="dash-figure-value num">{formatRupees(data.totals.incomeMinor)}</span>
+                          </Link>
+                          <HelpButton contentKey="concept.money_in" label={COPY.helpIn} />
+                        </div>
+                        <div className="dash-figure-wrap">
+                          <Link to={historyHref(range, 'expense')} className="dash-figure">
+                            <span className="dash-figure-label">Out</span>
+                            <span className="dash-figure-value num">{formatRupees(data.totals.expenseMinor)}</span>
+                          </Link>
+                          <HelpButton contentKey="concept.money_out" label={COPY.helpOut} />
+                        </div>
+                        <div className="dash-figure-wrap">
+                          <Link to={historyHref(range)} className="dash-figure">
+                            <span className="dash-figure-label">Difference</span>
+                            <span className="dash-figure-value num">
+                              {data.totals.surplusMinor < 0
+                                ? `−${formatRupees(-data.totals.surplusMinor)}`
+                                : formatRupees(data.totals.surplusMinor)}
+                            </span>
+                          </Link>
+                          <HelpButton contentKey="concept.surplus" label={COPY.helpDifference} />
+                        </div>
                       </div>
                       <p className="muted dash-note">
                         In minus Out, across {data.totals.count === 1 ? '1 entry' : `${data.totals.count} entries`}.
                       </p>
                     </section>
+
+                    <ObservationsSection period={period} anchor={anchor} refreshKey={entryVersion} />
+
+                    <ComparisonCard period={data.period} comparison={data.comparison} />
 
                     <Breakdown
                       id="bd-expense"
