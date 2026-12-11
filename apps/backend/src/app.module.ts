@@ -6,6 +6,7 @@ import { UsersModule } from './users/users.module';
 import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { UnderstandingModule } from './understanding/understanding.module';
 import { DeclarationModule } from './declaration/declaration.module';
 import { CompletenessModule } from './completeness/completeness.module';
 import { GoalsModule } from './goals/goals.module';
@@ -26,6 +27,7 @@ import { ObservabilityModule } from './observability/observability.module';
     CategoriesModule,
     TransactionsModule,
     DashboardModule,
+    UnderstandingModule,
     DeclarationModule,
     CompletenessModule,
     GoalsModule,
