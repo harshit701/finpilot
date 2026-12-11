@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  GoneException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,8 @@ import { fromDateOnly, toDateOnly, todayInIST } from '../common/calendar';
 import {
   CreateTransactionDto,
   ListTransactionsQueryDto,
+  TransactionSort,
+  UpdateTransactionDto,
 } from './dto/transaction.dto';
 
 export interface TransactionView {
@@ -26,6 +29,22 @@ export interface TransactionView {
 /** Usage window for category ordering: recent habits, not all-time. */
 const SUGGESTION_WINDOW_DAYS = 90;
 const DEFAULT_PAGE_SIZE = 50;
+/** How long after a delete the entry can still be restored. */
+export const UNDO_WINDOW_MS = 5 * 60_000;
+
+/** Every order ends in a unique column, so it is total and paging is stable. */
+const ORDERS: Record<
+  TransactionSort,
+  Prisma.TransactionOrderByWithRelationInput[]
+> = {
+  date_desc: [{ txnDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+  date_asc: [{ txnDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+  amount_desc: [{ amountMinor: 'desc' }, { txnDate: 'desc' }, { id: 'desc' }],
+  amount_asc: [{ amountMinor: 'asc' }, { txnDate: 'desc' }, { id: 'desc' }],
+};
+
+/** Makes \, % and _ match themselves inside a LIKE pattern. */
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&');
 
 const isUniqueViolation = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
@@ -56,20 +75,28 @@ export class TransactionsService {
     };
   }
 
+  private async checkCategory(
+    userId: string,
+    categoryId: string,
+    direction: 'EXPENSE' | 'INCOME',
+  ) {
+    // Scoped by user: someone else's category is simply not found.
+    const category = await this.prisma.category.findFirst({
+      where: { id: categoryId, userId },
+    });
+    if (!category) throw new NotFoundException('Category not found.');
+    if (category.type !== direction) {
+      throw new BadRequestException(
+        direction === 'EXPENSE'
+          ? 'categoryId: that is an income category, so it cannot be used on a spending entry'
+          : 'categoryId: that is a spending category, so it cannot be used on an income entry',
+      );
+    }
+  }
+
   async create(userId: string, dto: CreateTransactionDto) {
     if (dto.categoryId) {
-      // Scoped by user: someone else's category is simply not found.
-      const category = await this.prisma.category.findFirst({
-        where: { id: dto.categoryId, userId },
-      });
-      if (!category) throw new NotFoundException('Category not found.');
-      if (category.type !== dto.direction) {
-        throw new BadRequestException(
-          dto.direction === 'EXPENSE'
-            ? 'categoryId: that is an income category, so it cannot be used on a spending entry'
-            : 'categoryId: that is a spending category, so it cannot be used on an income entry',
-        );
-      }
+      await this.checkCategory(userId, dto.categoryId, dto.direction);
     }
 
     if (dto.clientRequestId) {
@@ -107,25 +134,158 @@ export class TransactionsService {
   }
 
   /**
-   * Newest first by transaction date. createdAt then id break ties, so the
-   * order is total and paging neither skips nor repeats rows.
+   * Filters combine (AND). Everything is applied in the query, so the page,
+   * the total and the sums always describe the same filtered set.
    */
+  private filterWhere(
+    userId: string,
+    q: ListTransactionsQueryDto,
+  ): Prisma.TransactionWhereInput {
+    if (q.from && q.to && q.from > q.to) {
+      throw new BadRequestException(
+        'from: the start date is after the end date',
+      );
+    }
+    if (
+      q.minAmountMinor !== undefined &&
+      q.maxAmountMinor !== undefined &&
+      q.minAmountMinor > q.maxAmountMinor
+    ) {
+      throw new BadRequestException(
+        'minAmountMinor: the lowest amount is above the highest',
+      );
+    }
+    if (q.categoryId && q.uncategorised) {
+      throw new BadRequestException(
+        'categoryId: choose a category or uncategorised, not both',
+      );
+    }
+
+    const where: Prisma.TransactionWhereInput = this.scope(userId);
+    if (q.from || q.to) {
+      where.txnDate = {
+        ...(q.from ? { gte: toDateOnly(q.from) } : {}),
+        ...(q.to ? { lte: toDateOnly(q.to) } : {}),
+      };
+    }
+    if (q.direction) where.direction = q.direction;
+    if (q.uncategorised) where.categoryId = null;
+    else if (q.categoryId) where.categoryId = q.categoryId;
+    if (q.minAmountMinor !== undefined || q.maxAmountMinor !== undefined) {
+      where.amountMinor = {
+        ...(q.minAmountMinor !== undefined
+          ? { gte: BigInt(q.minAmountMinor) }
+          : {}),
+        ...(q.maxAmountMinor !== undefined
+          ? { lte: BigInt(q.maxAmountMinor) }
+          : {}),
+      };
+    }
+    // Parameterised, but Prisma passes LIKE wildcards through, so they are
+    // escaped here: a search for "100%" or "_" must match those characters.
+    if (q.q) {
+      where.note = { contains: escapeLike(q.q), mode: 'insensitive' };
+    }
+    return where;
+  }
+
   async list(userId: string, query: ListTransactionsQueryDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
-    const where = this.scope(userId);
+    const where = this.filterWhere(userId, query);
 
-    const [total, rows] = await Promise.all([
+    const [total, rows, sums] = await Promise.all([
       this.prisma.transaction.count({ where }),
       this.prisma.transaction.findMany({
         where,
-        orderBy: [{ txnDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: ORDERS[query.sort ?? 'date_desc'],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
+      this.prisma.transaction.groupBy({
+        by: ['direction'],
+        where,
+        _sum: { amountMinor: true },
+      }),
     ]);
 
-    return { items: rows.map((r) => this.view(r)), page, pageSize, total };
+    const sumOf = (direction: 'EXPENSE' | 'INCOME') =>
+      Number(
+        sums.find((g) => g.direction === direction)?._sum.amountMinor ?? 0n,
+      );
+
+    return {
+      items: rows.map((r) => this.view(r)),
+      page,
+      pageSize,
+      total,
+      // Both directions, never netted by sign: the caller decides what to show.
+      sum: { incomeMinor: sumOf('INCOME'), expenseMinor: sumOf('EXPENSE') },
+    };
+  }
+
+  private async findOwned(userId: string, id: string) {
+    const row = await this.prisma.transaction.findFirst({
+      where: { ...this.scope(userId), id },
+    });
+    if (!row) throw new NotFoundException('Transaction not found.');
+    return row;
+  }
+
+  async update(userId: string, id: string, dto: UpdateTransactionDto) {
+    const existing = await this.findOwned(userId, id);
+    if (dto.categoryId) {
+      await this.checkCategory(userId, dto.categoryId, existing.direction);
+    }
+
+    const data: Prisma.TransactionUncheckedUpdateInput = {};
+    if (dto.amountMinor !== undefined) {
+      data.amountMinor = BigInt(dto.amountMinor);
+    }
+    if (dto.date !== undefined) data.txnDate = toDateOnly(dto.date);
+    if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
+    if (dto.note !== undefined) data.note = dto.note;
+    if (Object.keys(data).length === 0) return this.view(existing);
+
+    // Last write wins; the response is the stored state, not the request.
+    const row = await this.prisma.transaction.update({
+      where: { id: existing.id },
+      data,
+    });
+    return this.view(row);
+  }
+
+  /** Soft delete: the row stays, hidden from every query, until undone. */
+  async remove(userId: string, id: string) {
+    const existing = await this.findOwned(userId, id);
+    const deletedAt = new Date();
+    await this.prisma.transaction.update({
+      where: { id: existing.id },
+      data: { deletedAt },
+    });
+    return {
+      deleted: true as const,
+      id: existing.id,
+      undoUntil: new Date(deletedAt.getTime() + UNDO_WINDOW_MS),
+    };
+  }
+
+  async restore(userId: string, id: string) {
+    const row = await this.prisma.transaction.findFirst({
+      where: { id, userId, deletedAt: { not: null } },
+    });
+    if (!row?.deletedAt) throw new NotFoundException('Transaction not found.');
+
+    if (Date.now() - row.deletedAt.getTime() > UNDO_WINDOW_MS) {
+      throw new GoneException(
+        'The time to undo this deletion has passed, so it can no longer be restored.',
+      );
+    }
+    const restored = await this.prisma.transaction.update({
+      where: { id: row.id },
+      data: { deletedAt: null },
+    });
+    return this.view(restored);
   }
 
   /**

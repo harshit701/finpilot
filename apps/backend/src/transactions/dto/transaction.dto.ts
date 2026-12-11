@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -87,19 +88,116 @@ export class CreateTransactionDto {
   clientRequestId?: string;
 }
 
+/** Edit: any subset of these. Direction is deliberately absent and, with whitelist + forbidNonWhitelisted, is rejected. */
+export class UpdateTransactionDto {
+  @IsOptional()
+  @IsInt({ message: AMOUNT_MESSAGE })
+  @Min(1, { message: AMOUNT_MESSAGE })
+  @Max(MAX_AMOUNT_MINOR, {
+    message: 'amountMinor is larger than this app can record',
+  })
+  amountMinor?: number;
+
+  @IsOptional()
+  @Validate(TransactionDateConstraint)
+  date?: string;
+
+  /** Null moves the entry to uncategorised. */
+  @IsOptional()
+  @IsString()
+  categoryId?: string | null;
+
+  @IsOptional()
+  @Transform(blankToNull)
+  @IsString()
+  @MaxLength(200, { message: 'note must be 200 characters or fewer' })
+  note?: string | null;
+}
+
+const toNumber = ({ value }: { value: unknown }): unknown =>
+  value === undefined || value === '' ? undefined : Number(value);
+
+@ValidatorConstraint({ name: 'filterDate', async: false })
+class FilterDateConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown) {
+    return isCalendarDate(value);
+  }
+
+  defaultMessage() {
+    return 'dates must be real calendar dates written as YYYY-MM-DD';
+  }
+}
+
+export const SORTS = [
+  'date_desc',
+  'date_asc',
+  'amount_desc',
+  'amount_asc',
+] as const;
+export type TransactionSort = (typeof SORTS)[number];
+
 export class ListTransactionsQueryDto {
   @IsOptional()
-  @Transform(({ value }) => Number(value))
+  @Transform(toNumber)
   @IsInt()
   @Min(1)
   page?: number;
 
   @IsOptional()
-  @Transform(({ value }) => Number(value))
+  @Transform(toNumber)
   @IsInt()
   @Min(1)
   @Max(100)
   pageSize?: number;
+
+  /** Inclusive on both ends. */
+  @IsOptional()
+  @Validate(FilterDateConstraint)
+  from?: string;
+
+  @IsOptional()
+  @Validate(FilterDateConstraint)
+  to?: string;
+
+  @IsOptional()
+  @IsIn(['EXPENSE', 'INCOME'])
+  direction?: 'EXPENSE' | 'INCOME';
+
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
+
+  /** Uncategorised is a filter value of its own, not the absence of one. */
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  @IsBoolean()
+  uncategorised?: boolean;
+
+  /** Paise, inclusive. */
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT_MINOR)
+  minAmountMinor?: number;
+
+  @IsOptional()
+  @Transform(toNumber)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT_MINOR)
+  maxAmountMinor?: number;
+
+  /** Free-text search across notes. */
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @IsOptional()
+  @IsIn(SORTS)
+  sort?: TransactionSort;
 }
 
 export class SuggestionsQueryDto {

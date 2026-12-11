@@ -1,57 +1,380 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { listCategories } from '../api/categories';
-import { listTransactions, type Transaction } from '../api/transactions';
-import { dayLabel } from '../dates';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ApiError } from '../api/client';
+import { listCategories, type Category, type CategoryType } from '../api/categories';
+import {
+  listTransactions,
+  restoreTransaction,
+  type Transaction,
+  type TransactionFilter,
+  type TransactionSort,
+} from '../api/transactions';
+import { EditTransactionDialog } from '../components/EditTransactionDialog';
+import { Toast, type ToastData } from '../components/Toast';
+import { dayLabel, formatDay } from '../dates';
 import { useEntry } from '../entry/EntryContext';
-import { formatRupees } from '../money';
+import { formatRupees, parseAmount } from '../money';
 
 const PAGE_SIZE = 30;
+const DEFAULT_SORT: TransactionSort = 'date_desc';
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SORTS: { value: TransactionSort; label: string }[] = [
+  { value: 'date_desc', label: 'Newest first' },
+  { value: 'date_asc', label: 'Oldest first' },
+  { value: 'amount_desc', label: 'Largest amount first' },
+  { value: 'amount_asc', label: 'Smallest amount first' },
+];
+
+/** What the URL asks for, already checked. Nothing here has touched the API yet. */
+interface Query {
+  from: string;
+  to: string;
+  direction: CategoryType | '';
+  /** A category id, "none" for uncategorised, or '' for any. */
+  category: string;
+  minText: string;
+  maxText: string;
+  q: string;
+  sort: TransactionSort;
+  /** Messages for things the person typed that cannot be sent as they are. */
+  problems: { dates?: string; min?: string; max?: string; range?: string };
+  min: number | null;
+  max: number | null;
+  filter: TransactionFilter;
+}
+
+/** An empty or zero minimum is fine ("no lower limit"); parseAmount rejects zero, so handle it first. */
+function readAmount(text: string, allowZero: boolean): { paise: number | null; problem?: string } {
+  if (text === '') return { paise: null };
+  if (allowZero && /^[\s₹,]*0+(\.0{1,2})?\s*$/.test(text)) return { paise: 0 };
+  const parsed = parseAmount(text);
+  return parsed.ok ? { paise: parsed.paise } : { paise: null, problem: parsed.message };
+}
+
+function readQuery(params: URLSearchParams): Query {
+  const dateParam = (key: string) => {
+    const v = params.get(key) ?? '';
+    return DATE_RE.test(v) ? v : '';
+  };
+  const from = dateParam('from');
+  const to = dateParam('to');
+  const dir = (params.get('direction') ?? '').toUpperCase();
+  const direction: CategoryType | '' = dir === 'EXPENSE' || dir === 'INCOME' ? dir : '';
+  const category = params.get('category') ?? '';
+  const minText = (params.get('min') ?? '').trim();
+  const maxText = (params.get('max') ?? '').trim();
+  const q = (params.get('q') ?? '').trim();
+  const sortParam = params.get('sort');
+  const sort = SORTS.find((s) => s.value === sortParam)?.value ?? DEFAULT_SORT;
+
+  const problems: Query['problems'] = {};
+  if (from && to && from > to) {
+    problems.dates = 'The end date is before the start date. Choose an end date on or after the start.';
+  }
+  const min = readAmount(minText, true);
+  const max = readAmount(maxText, false);
+  if (min.problem) problems.min = `Lowest amount: ${min.problem}`;
+  if (max.problem) problems.max = `Highest amount: ${max.problem}`;
+  if (min.paise !== null && max.paise !== null && min.paise > max.paise) {
+    problems.range = 'The lowest amount is higher than the highest amount.';
+  }
+
+  const filter: TransactionFilter = { sort };
+  if (from) filter.from = from;
+  if (to) filter.to = to;
+  if (direction) filter.direction = direction;
+  if (category === 'none') filter.uncategorised = true;
+  else if (category) filter.categoryId = category;
+  if (min.paise !== null) filter.minAmountMinor = min.paise;
+  if (max.paise !== null) filter.maxAmountMinor = max.paise;
+  if (q) filter.q = q;
+
+  return { from, to, direction, category, minText, maxText, q, sort, problems, min: min.paise, max: max.paise, filter };
+}
+
+/** A text box whose value reaches the URL only after the person pauses typing. */
+function useDebouncedField(urlValue: string, commit: (value: string) => void, delay = 300) {
+  const [local, setLocal] = useState(urlValue);
+  const pushed = useRef(urlValue);
+  const commitRef = useRef(commit);
+  useEffect(() => {
+    commitRef.current = commit;
+  });
+
+  // Back/forward or "Clear all" changed the URL: follow it.
+  useEffect(() => {
+    if (urlValue !== pushed.current) {
+      pushed.current = urlValue;
+      setLocal(urlValue);
+    }
+  }, [urlValue]);
+
+  useEffect(() => {
+    const next = local.trim();
+    if (next === urlValue) return;
+    const timer = setTimeout(() => {
+      pushed.current = next;
+      commitRef.current(next);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [local, urlValue, delay]);
+
+  return [local, setLocal] as const;
+}
+
+const isDesktop = () => {
+  try {
+    return window.matchMedia('(min-width: 900px)').matches;
+  } catch {
+    return false;
+  }
+};
 
 export function HistoryPage() {
   const { openEntry, entryVersion } = useEntry();
+  const [params, setParams] = useSearchParams();
+  const paramsKey = params.toString();
+  const query = useMemo(() => readQuery(new URLSearchParams(paramsKey)), [paramsKey]);
+  const hasProblems = Object.keys(query.problems).length > 0;
+
   const [items, setItems] = useState<Transaction[]>([]);
   const [total, setTotal] = useState(0);
+  const [sum, setSum] = useState({ incomeMinor: 0, expenseMinor: 0 });
   const [page, setPage] = useState(1);
-  const [names, setNames] = useState<Map<string, string>>(new Map());
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [fetching, setFetching] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
-  // Page 1 is refetched whenever an entry is saved, so a new row appears
-  // without a reload. Later pages are appended by "Show more".
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([listTransactions(1, PAGE_SIZE), listCategories()])
-      .then(([txns, cats]) => {
-        if (cancelled) return;
-        setItems(txns.items);
-        setTotal(txns.total);
-        setPage(1);
-        setNames(new Map(cats.items.map((c) => [c.id, c.name])));
-        setStatus('ready');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+
+  const [panelOpen, setPanelOpen] = useState(isDesktop);
+  const [editing, setEditing] = useState<Transaction | null>(null);
+  const [toast, setToast] = useState<ToastData | null>(null);
+
+  // Responses from an older query or reload must never overwrite newer ones.
+  const seq = useRef(0);
+  const toastId = useRef(0);
+
+  const names = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
+
+  const refreshCategories = useCallback(() => {
+    return listCategories()
+      .then((res) => {
+        setCategories(res.items);
+        setCategoriesLoaded(true);
       })
       .catch(() => {
-        if (!cancelled) setStatus('error');
+        // Names fall back to "Uncategorised"; the list itself still works.
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [entryVersion]);
+  }, []);
 
-  const showMore = useCallback(async () => {
+  useEffect(() => {
+    void refreshCategories();
+  }, [refreshCategories, entryVersion]);
+
+  // Page 1 is refetched whenever the filters change or an entry is saved.
+  useEffect(() => {
+    if (hasProblems) return;
+    const mine = ++seq.current;
+    setFetching(true);
+    listTransactions(query.filter, 1, PAGE_SIZE)
+      .then((res) => {
+        if (mine !== seq.current) return;
+        setItems(res.items);
+        setTotal(res.total);
+        setSum(res.sum);
+        setPage(1);
+        setStatus('ready');
+        setFetching(false);
+      })
+      .catch(() => {
+        if (mine !== seq.current) return;
+        setStatus('error');
+        setFetching(false);
+      });
+  }, [query, hasProblems, entryVersion, reloadTick]);
+
+  const reload = useCallback(() => setReloadTick((n) => n + 1), []);
+
+  const showMore = async () => {
+    const mine = seq.current;
     setLoadingMore(true);
     try {
-      const next = await listTransactions(page + 1, PAGE_SIZE);
+      const next = await listTransactions(query.filter, page + 1, PAGE_SIZE);
+      if (mine !== seq.current) return;
       setItems((current) => {
         const seen = new Set(current.map((t) => t.id));
         return [...current, ...next.items.filter((t) => !seen.has(t.id))];
       });
       setTotal(next.total);
+      setSum(next.sum);
       setPage(page + 1);
+    } catch {
+      setToast({ id: ++toastId.current, message: 'More entries could not load. Try again.' });
     } finally {
       setLoadingMore(false);
     }
-  }, [page]);
+  };
 
+  /** After an edit or delete the list stays as it is, but the figures come from the server again. */
+  const refreshTotals = useCallback(() => {
+    const mine = seq.current;
+    listTransactions(query.filter, 1, 1)
+      .then((res) => {
+        if (mine !== seq.current) return;
+        setTotal(res.total);
+        setSum(res.sum);
+      })
+      .catch(() => {
+        // The next full load corrects the figures.
+      });
+  }, [query]);
+
+  // ---- URL updates ----
+  const update = useCallback(
+    (patch: Record<string, string | null>, replace = false) => {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          for (const [key, value] of Object.entries(patch)) {
+            if (value) next.set(key, value);
+            else next.delete(key);
+          }
+          return next;
+        },
+        { replace },
+      );
+    },
+    [setParams],
+  );
+
+  const [qText, setQText] = useDebouncedField(query.q, (v) => update({ q: v || null }, true));
+  const [minText, setMinText] = useDebouncedField(query.minText, (v) => update({ min: v || null }, true));
+  const [maxText, setMaxText] = useDebouncedField(query.maxText, (v) => update({ max: v || null }, true));
+
+  const clearFilters = () => {
+    setParams((current) => {
+      const next = new URLSearchParams();
+      const sort = current.get('sort');
+      if (sort) next.set('sort', sort);
+      return next;
+    });
+  };
+
+  // ---- Active filters, shown as removable chips ----
+  const categoryMissing =
+    categoriesLoaded && query.category !== '' && query.category !== 'none' && !names.has(query.category);
+
+  const chips = useMemo(() => {
+    const out: { key: string; label: string; remove: () => void }[] = [];
+    if (query.from || query.to) {
+      const label =
+        query.from && query.to
+          ? `${formatDay(query.from)} to ${formatDay(query.to)}`
+          : query.from
+            ? `From ${formatDay(query.from)}`
+            : `Up to ${formatDay(query.to)}`;
+      out.push({ key: 'dates', label, remove: () => update({ from: null, to: null }) });
+    }
+    if (query.direction) {
+      out.push({
+        key: 'direction',
+        label: query.direction === 'INCOME' ? 'Income only' : 'Spending only',
+        remove: () => update({ direction: null }),
+      });
+    }
+    if (query.category) {
+      const label =
+        query.category === 'none'
+          ? 'Uncategorised'
+          : categoryMissing
+            ? 'Deleted category'
+            : (names.get(query.category) ?? 'Category');
+      out.push({ key: 'category', label, remove: () => update({ category: null }) });
+    }
+    if (query.minText || query.maxText) {
+      const lo = query.min !== null ? formatRupees(query.min) : query.minText;
+      const hi = query.max !== null ? formatRupees(query.max) : query.maxText;
+      const label =
+        query.minText && query.maxText ? `${lo} to ${hi}` : query.minText ? `At least ${lo}` : `At most ${hi}`;
+      out.push({
+        key: 'amount',
+        label,
+        remove: () => {
+          setMinText('');
+          setMaxText('');
+          update({ min: null, max: null });
+        },
+      });
+    }
+    if (query.q) {
+      out.push({
+        key: 'q',
+        label: `Search: "${query.q}"`,
+        remove: () => {
+          setQText('');
+          update({ q: null });
+        },
+      });
+    }
+    return out;
+  }, [query, names, categoryMissing, update, setMinText, setMaxText, setQText]);
+
+  const filtersActive = chips.length > 0;
+  // The Search box sits outside the panel, so the badge counts only what is inside it.
+  const panelCount = chips.filter((c) => c.key !== 'q').length;
+
+  // ---- Edit / delete / undo ----
+  const handleSaved = (updated: Transaction) => {
+    setEditing(null);
+    setItems((current) => {
+      const next = current.map((t) => (t.id === updated.id ? updated : t));
+      // A new date can move the row to a different day; keep date order tidy.
+      if (query.sort === 'date_desc') return [...next].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      if (query.sort === 'date_asc') return [...next].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      return next;
+    });
+    refreshTotals();
+  };
+
+  const undo = (id: string) => {
+    setToast(null);
+    restoreTransaction(id)
+      .then(() => {
+        reload();
+        setToast({ id: ++toastId.current, message: 'Entry restored.' });
+      })
+      .catch((err: unknown) => {
+        let message = 'That could not be undone. Check your connection and try again.';
+        if (err instanceof ApiError && err.status === 410) message = 'The time to undo this has passed.';
+        else if (err instanceof ApiError && err.status === 404) message = 'That entry could not be found.';
+        setToast({ id: ++toastId.current, message });
+      });
+  };
+
+  const handleDeleted = (txn: Transaction) => {
+    setEditing(null);
+    setItems((current) => current.filter((t) => t.id !== txn.id));
+    setTotal((n) => Math.max(0, n - 1));
+    refreshTotals();
+    setToast({
+      id: ++toastId.current,
+      message: 'Entry deleted.',
+      actionLabel: 'Undo',
+      onAction: () => undo(txn.id),
+    });
+  };
+
+  const handleGone = () => {
+    setEditing(null);
+    reload();
+    setToast({ id: ++toastId.current, message: 'That entry no longer exists, so the list was refreshed.' });
+  };
+
+  // ---- Display ----
+  const dateSorted = query.sort === 'date_desc' || query.sort === 'date_asc';
   const groups = useMemo(() => {
     const out: { date: string; rows: Transaction[] }[] = [];
     for (const t of items) {
@@ -62,65 +385,328 @@ export function HistoryPage() {
     return out;
   }, [items]);
 
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const showSpent = query.direction !== 'INCOME' && (query.direction === 'EXPENSE' || sum.expenseMinor > 0);
+  const showReceived = query.direction !== 'EXPENSE' && (query.direction === 'INCOME' || sum.incomeMinor > 0);
+
+  const renderRow = (t: Transaction, showDate: boolean) => {
+    const title = t.categoryId ? (names.get(t.categoryId) ?? 'Uncategorised') : 'Uncategorised';
+    const sub = [showDate ? formatDay(t.date) : null, t.note].filter(Boolean).join(' · ');
+    return (
+      <button key={t.id} type="button" className="txn-row txn-row-btn" onClick={() => setEditing(t)}>
+        <span className="txn-main">
+          <span className="txn-title">
+            <span className="sr-only">Edit entry: </span>
+            {title}
+          </span>
+          {sub && <span className="txn-sub">{sub}</span>}
+        </span>
+        <span className={`txn-amount num ${t.direction === 'INCOME' ? 'income' : ''}`}>
+          <span className="sr-only">{t.direction === 'INCOME' ? 'Received ' : 'Spent '}</span>
+          {t.direction === 'INCOME' ? '+' : '−'}
+          {formatRupees(t.amountMinor)}
+        </span>
+      </button>
+    );
+  };
+
+  const problemMessages = Object.values(query.problems);
+
   return (
     <div className="page-pad">
       <h1>History</h1>
 
-      {status === 'loading' && <p className="page-status">Loading your entries…</p>}
+      <div className="field history-search">
+        <label htmlFor="history-search">Search notes</label>
+        <input
+          id="history-search"
+          type="search"
+          autoComplete="off"
+          placeholder="Search your notes"
+          value={qText}
+          onChange={(e) => setQText(e.target.value)}
+        />
+      </div>
+
+      <div className="filter-bar">
+        <button
+          type="button"
+          className="filter-toggle"
+          aria-expanded={panelOpen}
+          aria-controls="filter-panel"
+          onClick={() => setPanelOpen((v) => !v)}
+        >
+          Filters
+          {panelCount > 0 && (
+            <span className="filter-badge">
+              <span aria-hidden="true">{panelCount}</span>
+              <span className="sr-only"> ({panelCount} active)</span>
+            </span>
+          )}
+        </button>
+        {filtersActive && (
+          <button type="button" className="link-btn" onClick={clearFilters}>
+            Clear all
+          </button>
+        )}
+      </div>
+
+      <div id="filter-panel" className="card filter-panel" hidden={!panelOpen}>
+        <div className="field">
+          <span className="field-label" id="filter-dates-label">
+            Dates
+          </span>
+          <div className="filter-pair" role="group" aria-labelledby="filter-dates-label">
+            <div>
+              <label htmlFor="filter-from">From</label>
+              <input
+                id="filter-from"
+                type="date"
+                value={query.from}
+                max={query.to || undefined}
+                onChange={(e) => update({ from: e.target.value || null })}
+              />
+            </div>
+            <div>
+              <label htmlFor="filter-to">To</label>
+              <input
+                id="filter-to"
+                type="date"
+                value={query.to}
+                min={query.from || undefined}
+                onChange={(e) => update({ to: e.target.value || null })}
+              />
+            </div>
+          </div>
+          {query.problems.dates && (
+            <p className="field-error" role="alert">
+              {query.problems.dates}
+            </p>
+          )}
+        </div>
+
+        <div className="field">
+          <span className="field-label" id="filter-kind-label">
+            Kind
+          </span>
+          <div className="seg-toggle" role="group" aria-labelledby="filter-kind-label">
+            <button type="button" aria-pressed={query.direction === ''} onClick={() => update({ direction: null })}>
+              All
+            </button>
+            <button
+              type="button"
+              aria-pressed={query.direction === 'EXPENSE'}
+              onClick={() => update({ direction: 'expense' })}
+            >
+              Spending
+            </button>
+            <button
+              type="button"
+              aria-pressed={query.direction === 'INCOME'}
+              onClick={() => update({ direction: 'income' })}
+            >
+              Income
+            </button>
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="filter-category">Category</label>
+          <select
+            id="filter-category"
+            value={query.category}
+            onChange={(e) => update({ category: e.target.value || null })}
+          >
+            <option value="">All categories</option>
+            <option value="none">Uncategorised</option>
+            {categoryMissing && <option value={query.category}>Deleted category</option>}
+            <optgroup label="Spending">
+              {categories
+                .filter((c) => c.type === 'EXPENSE')
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </optgroup>
+            <optgroup label="Income">
+              {categories
+                .filter((c) => c.type === 'INCOME')
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </optgroup>
+          </select>
+        </div>
+
+        <div className="field">
+          <span className="field-label" id="filter-amount-label">
+            Amount (₹)
+          </span>
+          <div className="filter-pair" role="group" aria-labelledby="filter-amount-label">
+            <div>
+              <label htmlFor="filter-min">Lowest</label>
+              <input
+                id="filter-min"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                value={minText}
+                aria-invalid={query.problems.min || query.problems.range ? true : undefined}
+                onChange={(e) => setMinText(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="filter-max">Highest</label>
+              <input
+                id="filter-max"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="No limit"
+                value={maxText}
+                aria-invalid={query.problems.max || query.problems.range ? true : undefined}
+                onChange={(e) => setMaxText(e.target.value)}
+              />
+            </div>
+          </div>
+          {[query.problems.min, query.problems.max, query.problems.range].filter(Boolean).map((m) => (
+            <p key={m} className="field-error" role="alert">
+              {m}
+            </p>
+          ))}
+        </div>
+
+        <div className="field">
+          <label htmlFor="filter-sort">Order</label>
+          <select
+            id="filter-sort"
+            value={query.sort}
+            onChange={(e) => update({ sort: e.target.value === DEFAULT_SORT ? null : e.target.value })}
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {filtersActive && (
+        <ul className="filter-chips" aria-label="Active filters">
+          {chips.map((c) => (
+            <li key={c.key}>
+              <button type="button" className="chip filter-chip" aria-label={`Remove filter: ${c.label}`} onClick={c.remove}>
+                {c.label} <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {problemMessages.length > 0 && (
+        <p className="form-error">
+          {problemMessages[0]} The list below is not updated until this is fixed.
+        </p>
+      )}
+
+      {status === 'loading' && !hasProblems && <p className="muted history-status" role="status">Loading your entries…</p>}
 
       {status === 'error' && (
         <div className="card" style={{ marginTop: 16 }}>
           <p>Your entries could not load. Check your connection and try again.</p>
-        </div>
-      )}
-
-      {status === 'ready' && total === 0 && (
-        <div className="card" style={{ marginTop: 16 }}>
-          <p>Nothing recorded yet.</p>
-          <p className="muted">Add what you spent or received, and it will be listed here.</p>
-          <button type="button" className="cta" onClick={openEntry}>
-            Add an entry
+          <button type="button" className="link-btn" onClick={reload}>
+            Try again
           </button>
         </div>
       )}
 
-      {status === 'ready' &&
-        groups.map((g) => (
-          <section key={g.date} aria-label={dayLabel(g.date)}>
-            <div className="day-head">
-              <span>{dayLabel(g.date)}</span>
-            </div>
-            <div className="card">
-              {g.rows.map((t) => (
-                <div key={t.id} className="txn-row">
-                  <div className="txn-main">
-                    <div className="txn-title">
-                      {t.categoryId ? (names.get(t.categoryId) ?? 'Uncategorised') : 'Uncategorised'}
-                    </div>
-                    {t.note && <div className="txn-sub">{t.note}</div>}
-                  </div>
-                  <div className={`txn-amount num ${t.direction === 'INCOME' ? 'income' : ''}`}>
-                    <span className="sr-only">{t.direction === 'INCOME' ? 'Received ' : 'Spent '}</span>
-                    {t.direction === 'INCOME' ? '+' : '−'}
-                    {formatRupees(t.amountMinor)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
+      {status === 'ready' && (
+        <div aria-busy={fetching} className={fetching ? 'history-results is-fetching' : 'history-results'}>
+          {total > 0 && (
+            <p className="history-summary" aria-live="polite">
+              <b>{total === 1 ? '1 entry' : `${total} entries`}</b>
+              {filtersActive ? ' match these filters' : ''}
+              {showSpent && (
+                <>
+                  {' · '}Spent <span className="num">{formatRupees(sum.expenseMinor)}</span>
+                </>
+              )}
+              {showReceived && (
+                <>
+                  {' · '}Received <span className="num">{formatRupees(sum.incomeMinor)}</span>
+                </>
+              )}
+              {filtersActive && <span className="muted"> (filtered view, not all your entries)</span>}
+            </p>
+          )}
 
-      {status === 'ready' && items.length < total && (
-        <button
-          type="button"
-          className="cta"
-          style={{ background: 'var(--soft)', color: 'var(--ink)' }}
-          disabled={loadingMore}
-          onClick={() => void showMore()}
-        >
-          {loadingMore ? 'Loading…' : `Show more (${total - items.length} left)`}
-        </button>
+          {total === 0 && !filtersActive && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <p>Nothing recorded yet.</p>
+              <p className="muted">Add what you spent or received, and it will be listed here.</p>
+              <button type="button" className="cta" onClick={openEntry}>
+                Add an entry
+              </button>
+            </div>
+          )}
+
+          {total === 0 && filtersActive && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <p>Nothing matches these filters.</p>
+              <p className="muted">Your entries are all still here. Loosen or clear the filters to see them.</p>
+              <button type="button" className="cta" onClick={clearFilters}>
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          {dateSorted &&
+            groups.map((g) => (
+              <section key={g.rows[0].id} aria-label={dayLabel(g.date)}>
+                <div className="day-head">
+                  <span>{dayLabel(g.date)}</span>
+                </div>
+                <div className="card">{g.rows.map((t) => renderRow(t, false))}</div>
+              </section>
+            ))}
+
+          {!dateSorted && items.length > 0 && (
+            <div className="card" style={{ marginTop: 14 }}>
+              {items.map((t) => renderRow(t, true))}
+            </div>
+          )}
+
+          {items.length < total && (
+            <button
+              type="button"
+              className="cta"
+              style={{ background: 'var(--soft)', color: 'var(--ink)' }}
+              disabled={loadingMore}
+              onClick={() => void showMore()}
+            >
+              {loadingMore ? 'Loading…' : `Show more (${total - items.length} left)`}
+            </button>
+          )}
+        </div>
       )}
+
+      {editing && (
+        <EditTransactionDialog
+          txn={editing}
+          categories={categories}
+          onClose={() => setEditing(null)}
+          onSaved={handleSaved}
+          onDeleted={handleDeleted}
+          onGone={handleGone}
+          onCategoriesStale={() => void refreshCategories()}
+        />
+      )}
+
+      <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }
