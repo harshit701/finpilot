@@ -173,7 +173,7 @@ below with a real status column, and keep it updated as sprints complete —
 this is what lets the next session pick up accurately without re-deriving
 it from git history every time.
 
-**Last verified against the repo: 2026-12-11** (sprints 7-10 merged). Cross-checked against
+**Last verified against the repo: 2026-12-11** (all sprints 0-13 merged). Cross-checked against
 Notion (`06 Sprint Plan`, Epic 1 requirements) and against the actual code
 in `apps/backend` — see file-level status below the table before trusting
 any row as fully done.
@@ -191,7 +191,7 @@ any row as fully done.
 | 8 | Epic 4: declaration (+ 6.5 completeness, built here) | ✅ Done — merged from `feat/sprint-8`. `GET/PATCH /declaration` (+ confirm, staleness/offer dismiss, itemised `/declaration/obligations`), `/declaration` guided flow (6 skippable questions), `/settings/situation`, Home "Your basics" card, per-fact staleness (3 mo savings/obligations, 12 mo cover). `completeness` is a top-level field on `GET /dashboard` (also `GET /completeness`, injectable `CompletenessService`), thresholds: spend < 25% of prorated declared income, gap >= 10 days, min 7 days history; per-period dismissal. Known flake: `auth-account` e2e verification test can fail under full-suite load (passes alone) |
 | 9 | 7.2, 7.4, 7.5, 6.6: rest of understanding layer | ✅ Done — merged with sprint 7. Concepts + 4 essentials in Learn (no stages), per-person delivery/decay (New/Updated tags only), empty/sparse states. Gap: `FiguresService.declared()` is a stub returning null, so declaration-based personalisation (savings/cover answers) is not wired to `DeclarationService` yet |
 | 10 | Epic 8: goals. **App is complete on manual entry here.** | ✅ Done — merged from `feat/sprint-10`. Goals CRUD, progress = declared start + observed surplus since creation, projection from median of last 3 completed months (range when volatile, no date over 50y), spending connection as arithmetic, `/goals/:id/explore`; plus 9.7 structured logging with redaction + correlation id, `GET /api/v1/health`, `users.last_login_at/last_transaction_at`. Not built: Home "Your goals" card from the prototype; goals do not yet read the 6.5 completeness signal |
-| 11–13 | Epic 5 entire: import | ❌ Not started |
+| 11–13 | Epic 5 entire: import | ✅ Done — merged from `feat/sprint-11` (3 commits). `/imports` upload (5 MB / 5000 rows, content-sniffed CSV/XLSX; in-house XLSX reader on zlib+saxes, no exceljs/xlsx for audit reasons), structure detection, column mapping with saved mappings, exact-paise validation, duplicate detection (date+amount+direction, similarity only raises confidence), category groups + suggestions, staging in `import_rows` (nothing hits `transactions` before commit), atomic idempotent commit, Past imports + undo (soft-delete by `import_id`, warns on edited rows). Untuned: duplicate/similarity thresholds (need real bank samples). Commit is one synchronous transaction (no incremental progress). Known gap: `POST /transactions/:id/restore` could resurrect an import-reversed row within 5 min |
 
 **1.7 Data isolation** (cross-cutting): structurally satisfied so far —
 every query is scoped by the authenticated session's `sub` — but there's
