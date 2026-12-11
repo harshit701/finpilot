@@ -1,6 +1,6 @@
 import type { PrismaService } from '../../prisma/prisma.service';
 import { liveScope } from '../../transactions/scope';
-import { toDateOnly } from '../../common/calendar';
+import { fromDateOnly, toDateOnly } from '../../common/calendar';
 import type { DateWindow } from './types';
 
 export interface WindowTotals {
@@ -34,6 +34,53 @@ export class AggregateReader {
       this.cache.set(key, hit);
     }
     return hit;
+  }
+
+  /** The single largest live expense in the window, leaving out the given categories. */
+  async largestExpense(w: DateWindow, excludeCategoryIds: string[]) {
+    const row = await this.prisma.transaction.findFirst({
+      where: {
+        ...liveScope(this.userId),
+        direction: 'EXPENSE',
+        txnDate: { gte: toDateOnly(w.from), lte: toDateOnly(w.to) },
+        ...(excludeCategoryIds.length
+          ? {
+              OR: [
+                { categoryId: null },
+                { categoryId: { notIn: excludeCategoryIds } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ amountMinor: 'desc' }, { id: 'asc' }],
+    });
+    return row
+      ? {
+          id: row.id,
+          amountMinor: Number(row.amountMinor),
+          merchant: row.merchant,
+          categoryId: row.categoryId,
+          date: fromDateOnly(row.txnDate),
+        }
+      : null;
+  }
+
+  /** Every live expense in the window, for rules that look at days of the week. */
+  async expenseRows(w: DateWindow) {
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        ...liveScope(this.userId),
+        direction: 'EXPENSE',
+        txnDate: { gte: toDateOnly(w.from), lte: toDateOnly(w.to) },
+      },
+      select: { categoryId: true, txnDate: true, amountMinor: true },
+      take: 20_000,
+    });
+    return rows.map((r) => ({
+      categoryId: r.categoryId,
+      date: fromDateOnly(r.txnDate),
+      amountMinor: Number(r.amountMinor),
+    }));
   }
 
   private async load(w: DateWindow): Promise<WindowTotals> {

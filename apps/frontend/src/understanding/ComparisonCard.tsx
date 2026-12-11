@@ -78,12 +78,11 @@ export function ComparisonCard({ period, comparison }: { period: DashboardPeriod
 
   if (c.status === 'unavailable') {
     return (
-      <section className="card cmp-card" aria-labelledby="cmp-title">
-        <h2 id="cmp-title" className="dash-h2">
-          {COPY.comparisonHeld}
+      <section className="card cmp-card cmp-held" aria-label={COPY.comparisonHeld}>
+        <p className="muted cmp-held-text">
+          {c.message ?? COPY.comparisonHeld}
           <HelpButton contentKey="concept.comparison" label={COPY.helpComparison} />
-        </h2>
-        {c.message && <p className="muted">{c.message}</p>}
+        </p>
       </section>
     );
   }

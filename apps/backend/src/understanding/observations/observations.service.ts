@@ -25,12 +25,22 @@ import {
   type RuleContext,
 } from './types';
 import { categoryShift } from './rules/category-shift';
+import { loggedLow } from './rules/logged-low';
+import { oneOff } from './rules/one-off';
+import { surplusDirection } from './rules/surplus-direction';
+import { weekday } from './rules/weekday';
 
 /** At most this many observations are shown at once. This is not a feed. */
 export const MAX_OBSERVATIONS = 2;
 
 /** Every rule is independent and named; ranking uses RULE_PRIORITY, not a score. */
-const RULES: Rule[] = [categoryShift];
+const RULES: Rule[] = [
+  categoryShift,
+  loggedLow,
+  oneOff,
+  surplusDirection,
+  weekday,
+];
 
 export interface ObservationView {
   key: string;
@@ -169,6 +179,12 @@ export class ObservationsService {
         inProgress,
       },
       full: { from: full.from, to: full.to, days: full.days },
+      earlier: (n: number) => {
+        let anchorN = effective;
+        for (let i = 0; i < n; i++) anchorN = shiftPeriod(period, anchorN, -1);
+        const q = periodRange(period, anchorN);
+        return { from: q.from, to: q.to };
+      },
       previous: (n: number) => {
         let anchorN = effective;
         for (let i = 0; i < n; i++) anchorN = shiftPeriod(period, anchorN, -1);

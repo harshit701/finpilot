@@ -23,6 +23,8 @@ export interface RuleContext {
   full: DateWindow & { days: number };
   /** The nth earlier period (1 = the one before), cut to the same elapsed days when in progress. */
   previous: (n: number) => DateWindow;
+  /** The nth earlier period in full (1 = the one before), never cut short. */
+  earlier: (n: number) => DateWindow;
   agg: AggregateReader;
   /** The earliest live transaction date this person has, if any. */
   earliest: string | null;

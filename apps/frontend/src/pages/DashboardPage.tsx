@@ -3,13 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { getDashboard, type BreakdownEntry, type Dashboard, type DashboardPeriod, type DashboardRange } from '../api/dashboard';
 import { LogoMark } from '../components/Logo';
-import { formatPeriodLabel, todayInIST } from '../dates';
+import { formatDay, formatPeriodLabel, todayInIST } from '../dates';
 import { useEntry } from '../entry/EntryContext';
 import { formatRupees } from '../money';
 import { ComparisonCard } from '../understanding/ComparisonCard';
 import { HelpButton } from '../understanding/ExplainDialog';
 import { ObservationsSection } from '../understanding/ObservationsSection';
-import { COPY } from '../understanding/copy';
+import { COPY, emptyPeriodBody, emptyPeriodTitle } from '../understanding/copy';
 
 const LENS_KEY = 'finpilot.dashboard.lens';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -224,17 +224,14 @@ export function DashboardPage() {
       <div className="stack dash-stack">
         {firstRun ? (
           <div className="card dash-empty">
-            <h2 className="dash-h2">Nothing recorded yet</h2>
-            <p className="muted">
-              Once you add what you spend and receive, this page shows where it went, by week, month or year. There is
-              no rush, and you can start with a single entry.
-            </p>
+            <h2 className="dash-h2">{COPY.firstRunTitle}</h2>
+            <p className="muted">{COPY.firstRunBody}</p>
             <button type="button" className="cta" onClick={openEntry}>
-              Add an entry
+              {COPY.addEntry}
             </button>
             <p style={{ marginTop: 12 }}>
               <Link to="/import" className="dash-link">
-                Or bring in a file from your bank
+                {COPY.importFile}
               </Link>
             </p>
           </div>
@@ -311,14 +308,16 @@ export function DashboardPage() {
               <div aria-busy={fetching} className={fetching ? 'dash-body is-fetching' : 'dash-body'}>
                 {data.totals.count === 0 ? (
                   <div className="card dash-empty">
-                    <h2 className="dash-h2">Nothing recorded in this {data.period}</h2>
+                    <h2 className="dash-h2">{emptyPeriodTitle(data.period)}</h2>
                     <p className="muted">
-                      There are no entries between {formatPeriodLabel(data.period, range.from, range.to)}. That is fine,
-                      it just means there is nothing to show here. You can add one, or use the arrows to look at
-                      another {data.period}.
+                      {emptyPeriodBody(
+                        data.period,
+                        formatPeriodLabel(data.period, range.from, range.to),
+                        data.earliestDate ? formatDay(data.earliestDate) : null,
+                      )}
                     </p>
                     <button type="button" className="cta" onClick={openEntry}>
-                      Add an entry
+                      {COPY.addEntry}
                     </button>
                   </div>
                 ) : (

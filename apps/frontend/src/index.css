@@ -1464,3 +1464,92 @@ a {
 .dash-figure-wrap > .dash-figure .dash-figure-label {
   padding: 0 14px;
 }
+
+/* A comparison that is held back is a quiet line, not a card of its own weight. */
+.cmp-held {
+  padding: 14px 16px;
+}
+
+.cmp-held-text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Learn: explanations to read at any time, in any order. */
+.learn-page {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.learn-intro {
+  margin: 6px 0 4px;
+  line-height: 1.5;
+}
+
+.learn-h2 {
+  margin: 22px 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.learn-list {
+  padding: 4px 16px;
+}
+
+.learn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.learn-row:last-child {
+  border-bottom: 0;
+}
+
+.learn-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.learn-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.learn-tag {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.learn-footer {
+  margin: 14px 4px 0;
+  line-height: 1.45;
+}
+
+.learn-sk {
+  display: block;
+  height: 120px;
+  border-radius: 14px;
+  background: var(--soft);
+}

@@ -6,6 +6,7 @@ import { CategoriesPage } from './pages/CategoriesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { HistoryPage } from './pages/HistoryPage';
+import { LearnPage } from './pages/LearnPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -32,10 +33,7 @@ export default function App() {
                 path="/import"
                 element={<PlaceholderPage title="Import a statement" description="Statement import arrives in a later release." />}
               />
-              <Route
-                path="/learn"
-                element={<PlaceholderPage title="Learn" description="Explanations of the ideas behind your numbers will live here." />}
-              />
+              <Route path="/learn" element={<LearnPage />} />
               <Route
                 path="/goals"
                 element={<PlaceholderPage title="Goals" description="Goals arrive in a later release." />}

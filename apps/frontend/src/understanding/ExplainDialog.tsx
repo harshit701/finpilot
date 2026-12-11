@@ -32,13 +32,15 @@ interface Props {
   /** Offer "stop suggesting this", for surfaces that volunteer the explanation. */
   allowStop?: boolean;
   onStopped?: () => void;
+  /** Already on the Learn screen, so there is no need to point at it. */
+  inLearn?: boolean;
 }
 
 /**
  * One explanation, opened on request. Deliberate retrieval always answers: a
  * failure here is stated calmly and never leaves an empty box or a raw key.
  */
-export function ExplainDialog({ contentKey, onClose, allowStop, onStopped }: Props) {
+export function ExplainDialog({ contentKey, onClose, allowStop, onStopped, inLearn }: Props) {
   const [article, setArticle] = useState<EducationArticle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [stopped, setStopped] = useState(false);
@@ -103,9 +105,11 @@ export function ExplainDialog({ contentKey, onClose, allowStop, onStopped }: Pro
         </div>
         {stopped && <p className="muted explain-note">{COPY.stopped}</p>}
         <div className="explain-actions">
-          <Link to="/learn" className="dash-link" onClick={onClose}>
-            {COPY.moreInLearn}
-          </Link>
+          {!inLearn && (
+            <Link to="/learn" className="dash-link" onClick={onClose}>
+              {COPY.moreInLearn}
+            </Link>
+          )}
           {allowStop && status === 'ready' && !stopped && (
             <button type="button" className="link-btn" onClick={stop}>
               {COPY.stopSuggesting}

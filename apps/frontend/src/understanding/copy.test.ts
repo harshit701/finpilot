@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COPY, describeChange } from './copy';
+import { COPY, describeChange, emptyPeriodBody, emptyPeriodTitle } from './copy';
 import { lintTone } from './toneLint';
 import type { Change } from '../api/dashboard';
 
@@ -16,6 +16,17 @@ const change = (over: Partial<Change>): Change => ({
 describe('tone review of interface copy (Story 7.6)', () => {
   it.each(Object.entries(COPY))('%s passes the tone lint', (_key, text) => {
     expect({ text, violations: lintTone(text) }).toEqual({ text, violations: [] });
+  });
+
+  it('states an empty period as a fact, with no implication that anyone is behind', () => {
+    for (const period of ['week', 'month', 'year']) {
+      for (const first of [null, 'Tue, 3 Nov 2026']) {
+        const text = `${emptyPeriodTitle(period)}. ${emptyPeriodBody(period, 'Week of Mon 7 Dec 2026', first)}`;
+        expect({ text, violations: lintTone(text) }).toEqual({ text, violations: [] });
+      }
+    }
+    expect(emptyPeriodBody('month', 'November 2026', 'Tue, 3 Nov 2026')).toContain('Your first entry is from');
+    expect(emptyPeriodBody('month', 'November 2026', null)).not.toContain('first entry');
   });
 
   it('describes a change as plain arithmetic, in both absolute and proportional terms', () => {
