@@ -20,6 +20,42 @@ export function formatDay(date: string, today: string = todayInIST()): string {
   return `${weekday}, ${d} ${MONTHS[m - 1]}${year}`;
 }
 
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** "Mon 7 Dec" — weekday, day and month, no year. */
+export function formatShortDay(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const weekday = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${weekday} ${d} ${MONTHS[m - 1]}`;
+}
+
+/**
+ * Unmistakable label for a dashboard period, built from its inclusive range:
+ * "Week of Mon 7 Dec – Sun 13 Dec 2026", "December 2026", "2026".
+ */
+export function formatPeriodLabel(period: 'week' | 'month' | 'year', from: string, to: string): string {
+  const [fy, fm] = from.split('-').map(Number);
+  if (period === 'year') return String(fy);
+  if (period === 'month') return `${FULL_MONTHS[fm - 1]} ${fy}`;
+  const toYear = to.slice(0, 4);
+  const fromYear = from.slice(0, 4);
+  const start = fromYear === toYear ? formatShortDay(from) : `${formatShortDay(from)} ${fromYear}`;
+  return `Week of ${start} – ${formatShortDay(to)} ${toYear}`;
+}
+
 /** Heading for a day group: Today, Yesterday, or the formatted date. */
 export function dayLabel(date: string, today: string = todayInIST()): string {
   if (date === today) return 'Today';

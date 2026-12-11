@@ -63,3 +63,55 @@ export function endOfMonth(value: string): string {
 export function daysInMonth(value: string): number {
   return Number(endOfMonth(value).slice(8, 10));
 }
+
+export function addDays(value: string, days: number): string {
+  return fromDateOnly(new Date(toDateOnly(value).getTime() + days * DAY_MS));
+}
+
+/** Whole days from a to b, both inclusive when b >= a. */
+export function daysBetweenInclusive(a: string, b: string): number {
+  return (
+    Math.round((toDateOnly(b).getTime() - toDateOnly(a).getTime()) / DAY_MS) + 1
+  );
+}
+
+export type Period = 'week' | 'month' | 'year';
+
+export interface PeriodRange {
+  from: string;
+  to: string;
+  days: number;
+}
+
+/**
+ * The single definition of a period. The dashboard, filters and comparisons
+ * all use this, so they cannot disagree about where a week or month starts.
+ */
+export function periodRange(period: Period, anchor: string): PeriodRange {
+  let from: string;
+  let to: string;
+  if (period === 'week') {
+    from = startOfWeek(anchor);
+    to = addDays(from, 6);
+  } else if (period === 'month') {
+    from = startOfMonth(anchor);
+    to = endOfMonth(anchor);
+  } else {
+    const year = anchor.slice(0, 4);
+    from = `${year}-01-01`;
+    to = `${year}-12-31`;
+  }
+  return { from, to, days: daysBetweenInclusive(from, to) };
+}
+
+/** Any date inside the period before or after the one containing anchor. */
+export function shiftPeriod(
+  period: Period,
+  anchor: string,
+  direction: -1 | 1,
+): string {
+  const { from, to } = periodRange(period, anchor);
+  // Stepping from the edge of the range lands cleanly in the neighbour,
+  // whatever the month lengths or leap years.
+  return direction === -1 ? addDays(from, -1) : addDays(to, 1);
+}

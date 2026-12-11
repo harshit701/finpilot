@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import type { Transaction } from '../generated/prisma/client';
 import { fromDateOnly, toDateOnly, todayInIST } from '../common/calendar';
+import { liveScope } from './scope';
 import {
   CreateTransactionDto,
   ListTransactionsQueryDto,
@@ -59,7 +60,7 @@ export class TransactionsService {
    * soft-deleted row can never leak into a figure.
    */
   private scope(userId: string): Prisma.TransactionWhereInput {
-    return { userId, deletedAt: null };
+    return liveScope(userId);
   }
 
   private view(row: Transaction): TransactionView {
