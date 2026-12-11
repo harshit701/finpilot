@@ -173,7 +173,7 @@ below with a real status column, and keep it updated as sprints complete —
 this is what lets the next session pick up accurately without re-deriving
 it from git history every time.
 
-**Last verified against the repo: 2026-12-11** (frontend shell added; see Sprint 0/1 rows). Cross-checked against
+**Last verified against the repo: 2026-12-11** (sprint 4 added). Cross-checked against
 Notion (`06 Sprint Plan`, Epic 1 requirements) and against the actual code
 in `apps/backend` — see file-level status below the table before trusting
 any row as fully done.
@@ -184,7 +184,7 @@ any row as fully done.
 | 1 | 1.1 Register, 1.2 Login | ✅ Done — anti-enumeration + timing-equalized on both, login rate-limited, tests passing. Login/Register screens restyled to the prototype, with a too-many-attempts state on 429; min password length now 10. Not yet exercised in a browser |
 | 2 | 1.3–1.6, 1.8: logout, sessions, reset, verification, profile | ✅ Done — backend, UI, unit + e2e tests, exercised in a browser. Reset (`/auth/reset/*`), verification (`/auth/verify`, `/auth/verify/resend`), profile (`GET/PATCH /users/me`), Nodemailer (`SMTP_*`; logs to console if unset). Enforcement flag now applied via `@RequireVerifiedEmail()` on data controllers (account routes stay reachable). Deviation: display name is first/last name, not `displayName` |
 | 3 | Epic 2 entire: categories | ✅ Done — 16 spending + 3 income defaults provisioned atomically at registration (nested create), stable `defaultKey` for restore, `nameKey` unique index, delete with reassign/uncategorise (atomic), `transactions` table created here (sprint 4 builds on it). Real-Postgres e2e in `test/categories.e2e-spec.ts` runs only when `TEST_DATABASE_URL` points at a `*_test` database |
-| 4 | 3.1, 3.2, 3.6: record transaction, fast entry, integrity | ❌ Not started |
+| 4 | 3.1, 3.2, 3.6: record transaction, fast entry, integrity | ✅ Done — `POST/GET /transactions`, `GET /transactions/suggestions` (usage-ordered categories derived at query time, no stored counter). Amount is `amountMinor` (integer paise, 1…1e13); idempotent via client `clientRequestId` (unique per user); date defaults to IST today, future/pre-2000 rejected. Shared date/money rules in `src/common/{calendar,money}.ts` (IST, Monday weeks, `divideRounded` half-away-from-zero). Frontend: always-reachable "+" opens the add-entry sheet (amount focused, category chips, in-flow new category, draft kept, failed save keeps input), basic History list. List filters/search/sum are sprint 5. Migration `20261211100000_add_transaction_client_request_id` |
 | 5 | 3.3–3.5: edit, delete, search/filter | ❌ Not started |
 | 6 | 6.1–6.3: dashboard, period lenses, breakdown | ❌ Not started |
 | 7 | 7.1, 7.6, one observation rule, 6.4: **the first situational observation, end to end — do not skip this** | ❌ Not started |

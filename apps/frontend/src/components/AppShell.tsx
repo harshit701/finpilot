@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { EntryProvider, useEntry } from '../entry/EntryContext';
 
 const ICONS = {
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
@@ -23,7 +24,8 @@ const RIGHT = [
   { to: '/goals', label: 'Goals', icon: 'goal' },
 ] as const;
 
-export function AppShell() {
+function Shell() {
+  const { openEntry } = useEntry();
   const item = (n: (typeof LEFT)[number] | (typeof RIGHT)[number]) => (
     <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={n.label}>
       <NavIcon name={n.icon} />
@@ -38,11 +40,19 @@ export function AppShell() {
       </div>
       <nav className="nav" aria-label="Main">
         {LEFT.map(item)}
-        <NavLink to="/add" className="plus" aria-label="Add transaction">
+        <button type="button" className="plus" aria-label="Add an entry" onClick={openEntry}>
           +
-        </NavLink>
+        </button>
         {RIGHT.map(item)}
       </nav>
     </>
+  );
+}
+
+export function AppShell() {
+  return (
+    <EntryProvider>
+      <Shell />
+    </EntryProvider>
   );
 }

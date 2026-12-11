@@ -5,6 +5,7 @@ import { AppShell } from './components/AppShell';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -25,14 +26,8 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route path="/" element={<DashboardPage />} />
-              <Route
-                path="/history"
-                element={<PlaceholderPage title="History" description="Your entries will be listed here." />}
-              />
-              <Route
-                path="/add"
-                element={<PlaceholderPage title="Add an entry" description="Fast entry arrives with the transactions release." />}
-              />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/add" element={<Navigate to="/" replace />} />
               <Route
                 path="/import"
                 element={<PlaceholderPage title="Import a statement" description="Statement import arrives in a later release." />}
