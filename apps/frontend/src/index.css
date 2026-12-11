@@ -1290,6 +1290,10 @@ a {
 }
 
 .chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* ---------- Goals (Epic 8) ---------- */
 .goals-intro {
   margin-bottom: 14px;
@@ -1534,6 +1538,8 @@ a {
 
 .situation .chip-link {
   margin: 12px 0;
+}
+
 .goal-btn:focus-visible,
 .goal-explore .chip:focus-visible,
 .goal-card .link-btn:focus-visible {
