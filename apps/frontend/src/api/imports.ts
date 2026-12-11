@@ -65,6 +65,8 @@ export interface ImportView {
   suggestedMapping: ColumnMapping;
   mapping: ColumnMapping | null;
   sampleRows: string[][];
+  /** Row counts by state, once the columns are confirmed. */
+  counts: RowCounts | null;
 }
 
 export interface MappingPreview {
@@ -167,4 +169,134 @@ export async function uploadImport(file: File, opts: UploadOptions = {}): Promis
   const body = res.body as { message?: string | string[] } | null;
   const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
   throw new ApiError(res.status, message ?? 'This file could not be uploaded. Try again.');
+}
+
+// ---- Review: rows, duplicates, groups (Stories 5.4 to 5.6) ----
+
+export type RowStatus =
+  | 'READY'
+  | 'NEEDS_ATTENTION'
+  | 'UNUSABLE'
+  | 'EXCLUDED'
+  | 'SUSPECTED_DUPLICATE'
+  | 'CONFIRMED_NOT_DUPLICATE';
+
+export type RowsView = 'all' | 'attention' | 'duplicates' | 'excluded' | 'ready';
+
+export interface RowCounts {
+  total: number;
+  ready: number;
+  needsAttention: number;
+  unusable: number;
+  excluded: number;
+  duplicates: number;
+  notDuplicates: number;
+}
+
+export interface ImportRow {
+  id: string;
+  position: number;
+  sourceRow: number;
+  cells: string[];
+  date: string | null;
+  amountMinor: number | null;
+  direction: Direction | null;
+  description: string | null;
+  status: RowStatus;
+  problem: string | null;
+  autoExcluded: boolean;
+  categoryId: string | null;
+  duplicate: {
+    confidence: string | null;
+    existing: {
+      id: string;
+      date: string;
+      amountMinor: number;
+      direction: Direction;
+      description: string | null;
+      categoryId: string | null;
+    } | null;
+    matchedRow: { id: string; position: number; description: string | null } | null;
+  } | null;
+}
+
+export interface RowsPage {
+  items: ImportRow[];
+  page: number;
+  pageSize: number;
+  total: number;
+  counts: RowCounts;
+  pattern: { reason: string; count: number } | null;
+}
+
+export interface RowPatch {
+  date?: string;
+  /** Rupees as typed; the server reads it exactly. */
+  amount?: string;
+  direction?: Direction;
+  description?: string;
+  excluded?: boolean;
+  notDuplicate?: boolean;
+  categoryId?: string | null;
+}
+
+export interface ImportGroup {
+  key: string;
+  direction: Direction;
+  label: string;
+  rowCount: number;
+  totalMinor: number;
+  state: 'none' | 'assigned' | 'mixed';
+  categoryId: string | null;
+  suggestion: { categoryId: string; matches: number } | null;
+}
+
+export interface GroupsPage {
+  items: ImportGroup[];
+  page: number;
+  pageSize: number;
+  total: number;
+  summary: {
+    groups: number;
+    rows: number;
+    singleRowGroups: number;
+    assignedRows: number;
+    groupsWithSuggestion: number;
+    hasHistory: boolean;
+  };
+}
+
+const enc = encodeURIComponent;
+
+export function listRows(id: string, view: RowsView, page: number, pageSize = 25) {
+  return apiFetch<RowsPage>(`/imports/${enc(id)}/rows?view=${view}&page=${page}&pageSize=${pageSize}`);
+}
+
+export function patchRow(id: string, rowId: string, patch: RowPatch) {
+  return apiFetch<{ row: ImportRow | null; counts: RowCounts }>(`/imports/${enc(id)}/rows/${enc(rowId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export function bulkDuplicates(id: string, action: 'skip_all' | 'add_all', range?: { from?: string; to?: string }) {
+  return apiFetch<{ changed: number; counts: RowCounts }>(`/imports/${enc(id)}/duplicates/bulk`, {
+    method: 'POST',
+    body: JSON.stringify({ action, ...range }),
+  });
+}
+
+export function listGroups(id: string, page: number, pageSize = 30) {
+  return apiFetch<GroupsPage>(`/imports/${enc(id)}/groups?page=${page}&pageSize=${pageSize}`);
+}
+
+export function assignGroup(id: string, groupKey: string, direction: Direction, categoryId: string | null) {
+  return apiFetch<{ updated: number }>(`/imports/${enc(id)}/groups/assign`, {
+    method: 'POST',
+    body: JSON.stringify({ groupKey, direction, categoryId }),
+  });
+}
+
+export function acceptSuggestions(id: string) {
+  return apiFetch<{ updated: number }>(`/imports/${enc(id)}/groups/accept-suggestions`, { method: 'POST' });
 }

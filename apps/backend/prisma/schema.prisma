@@ -38,6 +38,7 @@ model User {
   goals                  Goal[]
   imports                Import[]
   savedMappings          SavedMapping[]
+  duplicateDecisions     DuplicateDecision[]
 
   /// Activity timestamps recorded now so re-engagement email can be built
   /// later without a migration (Story 9.7). Never shown to the person.
@@ -328,12 +329,26 @@ model ImportRow {
   parsedDescription String?               @map("parsed_description")
   rowStatus         ImportRowStatus       @default(NEEDS_ATTENTION) @map("row_status")
   problemReason     String?               @map("problem_reason")
+  /// Set by bulk categorisation (Story 5.6). Plain id: a deleted category is read as none.
+  parsedCategoryId  String?               @map("parsed_category_id")
+  /// True when the app left the row out (zero amount, balance line), not the person.
+  autoExcluded      Boolean               @default(false) @map("auto_excluded")
+  duplicateOfTransactionId String?        @map("duplicate_of_transaction_id")
+  duplicateOfRowId  String?               @map("duplicate_of_row_id")
+  /// "possible" or "likely": how strongly the evidence points at a duplicate.
+  duplicateConfidence String?             @map("duplicate_confidence")
+  similarityGroup   String?               @map("similarity_group")
+  rowKey            String?               @map("row_key")
+  /// The transaction this row became on commit (Story 5.7).
+  transactionId     String?               @map("transaction_id")
 
   import Import @relation(fields: [importId], references: [id], onDelete: Cascade)
 
   @@index([importId, position])
   @@index([importId, rowStatus])
   @@index([userId])
+  @@index([importId, similarityGroup])
+  @@index([userId, rowKey])
   @@map("import_rows")
 }
 
@@ -350,4 +365,20 @@ model SavedMapping {
 
   @@unique([userId, sourceFingerprint])
   @@map("saved_mappings")
+}
+
+/// An earlier answer to "is this row a duplicate?" (Story 5.5). The pair is the
+/// incoming row's key and what it was judged against: an existing transaction
+/// id, or empty for a match inside the same file. Asked once, not twice.
+model DuplicateDecision {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  rowKey     String   @map("row_key")
+  matchedRef String   @default("") @map("matched_ref")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, rowKey, matchedRef])
+  @@map("duplicate_decisions")
 }

@@ -332,7 +332,7 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
       expect(res.body.mapping.dateFormat).toBe('DMY');
       expect(res.body.dateRange).toEqual({
         from: '2026-11-01',
-        to: '2026-11-15',
+        to: '2026-11-13',
       });
       const row = await ctx.prisma.importRow.findFirst({
         where: { importId: up.body.id, position: 3 },

@@ -1,5 +1,7 @@
 import {
   ArgumentsHost,
+  Patch,
+  Query,
   Body,
   Catch,
   Controller,
@@ -26,6 +28,14 @@ import { RequireVerifiedEmail } from '../auth/decorators/require-verified-email.
 import { CurrentUser } from '../auth/decorators/get-user.decorator';
 import type { RequestUser } from '../auth/types/authenticated-user.type';
 import { ImportsService } from './imports.service';
+import { ImportRowsService } from './imports-rows.service';
+import {
+  AssignGroupDto,
+  BulkDuplicatesDto,
+  GroupsQueryDto,
+  PatchRowDto,
+  RowsQueryDto,
+} from './dto/rows.dto';
 import { MappingBodyDto } from './dto/mapping.dto';
 import { IMPORT_LIMITS, PROBLEM_COPY } from './parsing/grid';
 
@@ -54,7 +64,10 @@ export class UploadTooLargeFilter implements ExceptionFilter {
 @RequireVerifiedEmail()
 @Controller('imports')
 export class ImportsController {
-  constructor(private readonly imports: ImportsService) {}
+  constructor(
+    private readonly imports: ImportsService,
+    private readonly rows: ImportRowsService,
+  ) {}
 
   /** The limits, so the screen can state them before anyone uploads. */
   @Get('limits')
@@ -122,5 +135,59 @@ export class ImportsController {
     @Body() body: MappingBodyDto,
   ) {
     return this.imports.confirmMapping(user.id, id, body.mapping);
+  }
+
+  @Get(':id/rows')
+  listRows(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Query() query: RowsQueryDto,
+  ) {
+    return this.rows.list(user.id, id, query);
+  }
+
+  @Patch(':id/rows/:rowId')
+  patchRow(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Param('rowId') rowId: string,
+    @Body() dto: PatchRowDto,
+  ) {
+    return this.rows.patchRow(user.id, id, rowId, dto);
+  }
+
+  @Post(':id/duplicates/bulk')
+  bulkDuplicates(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Body() dto: BulkDuplicatesDto,
+  ) {
+    return this.rows.bulkDuplicates(user.id, id, dto);
+  }
+
+  @Get(':id/groups')
+  groups(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Query() query: GroupsQueryDto,
+  ) {
+    return this.rows.groups(user.id, id, query);
+  }
+
+  @Post(':id/groups/assign')
+  assignGroup(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Body() dto: AssignGroupDto,
+  ) {
+    return this.rows.assignGroup(user.id, id, {
+      ...dto,
+      categoryId: dto.categoryId ?? null,
+    });
+  }
+
+  @Post(':id/groups/accept-suggestions')
+  acceptSuggestions(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.rows.acceptSuggestions(user.id, id);
   }
 }

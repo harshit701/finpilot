@@ -8,7 +8,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import type { Import } from '../generated/prisma/client';
-import { fromDateOnly, toDateOnly } from '../common/calendar';
+import { fromDateOnly } from '../common/calendar';
 import { FileProblem, Grid, IMPORT_LIMITS, Notice } from './parsing/grid';
 import { readStatementFile } from './parsing/file-reader';
 import {
@@ -24,6 +24,7 @@ import { mappingFits } from './parsing/mapping-fit';
 import { readRow } from './parsing/row-reader';
 import { DATE_FORMAT_LABELS, DateFormat } from './parsing/dates';
 import { MappingDto } from './dto/mapping.dto';
+import { ImportRowsService } from './imports-rows.service';
 
 const UNFINISHED = ['UPLOADED', 'MAPPED', 'PREVIEWED'] as const;
 const SAMPLE_ROWS = 8;
@@ -63,6 +64,8 @@ export interface ImportView {
   /** The mapping the person confirmed, or null before they have. */
   mapping: ColumnMapping | null;
   sampleRows: string[][];
+  /** Row counts by state, once the columns are confirmed. */
+  counts: Awaited<ReturnType<ImportRowsService['counts']>> | null;
 }
 
 /** A file name safe to store and show: no path, no control characters. */
@@ -86,7 +89,10 @@ function cleanFileName(raw: string): string {
 
 @Injectable()
 export class ImportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rows: ImportRowsService,
+  ) {}
 
   limits() {
     return {
@@ -151,6 +157,10 @@ export class ImportsService {
       suggestedMapping: det.suggestedMapping,
       mapping: (row.columnMapping as unknown as ColumnMapping | null) ?? null,
       sampleRows: samples.map((s) => s.rawData as unknown as string[]),
+      counts:
+        withSamples && row.status !== 'UPLOADED'
+          ? await this.rows.counts(row.id, row.userId)
+          : null,
     };
   }
 
@@ -397,7 +407,14 @@ export class ImportsService {
 
     await this.prisma.$transaction(
       async (tx) => {
-        await this.stageRows(tx, imp, mapping);
+        await this.rows.stage(tx, imp, mapping);
+        await tx.import.update({
+          where: { id: imp.id },
+          data: {
+            status: 'MAPPED',
+            columnMapping: mapping as unknown as Prisma.InputJsonValue,
+          },
+        });
         await tx.savedMapping.upsert({
           where: {
             userId_sourceFingerprint: {
@@ -416,82 +433,5 @@ export class ImportsService {
       { timeout: 60_000 },
     );
     return this.view(await this.findOwned(userId, id), true);
-  }
-
-  /**
-   * Reads every raw row through the mapping and writes the parsed values and a
-   * status to the staging table. Re-running it (after the mapping changes)
-   * re-reads every row from the original cells.
-   */
-  private async stageRows(
-    tx: Prisma.TransactionClient,
-    imp: Import,
-    mapping: ColumnMapping,
-  ) {
-    const rows = await tx.importRow.findMany({
-      where: { importId: imp.id, userId: imp.userId },
-      orderBy: { position: 'asc' },
-      select: { id: true, rawData: true },
-    });
-
-    const ids: string[] = [];
-    const dates: (string | null)[] = [];
-    const amounts: (string | null)[] = [];
-    const dirs: (string | null)[] = [];
-    const descs: (string | null)[] = [];
-    const statuses: string[] = [];
-    const reasons: (string | null)[] = [];
-    let from: string | null = null;
-    let to: string | null = null;
-
-    for (const r of rows) {
-      const read = readRow(r.rawData as unknown as string[], mapping);
-      const unusable = read.problems.find((p) => p.severity === 'unusable');
-      const attention = read.problems.find((p) => p.severity === 'attention');
-      ids.push(r.id);
-      dates.push(read.date);
-      amounts.push(read.amountMinor === null ? null : String(read.amountMinor));
-      dirs.push(read.direction);
-      descs.push(read.description);
-      statuses.push(
-        unusable ? 'UNUSABLE' : attention ? 'NEEDS_ATTENTION' : 'READY',
-      );
-      reasons.push((unusable ?? attention)?.message ?? null);
-      if (read.date) {
-        if (from === null || read.date < from) from = read.date;
-        if (to === null || read.date > to) to = read.date;
-      }
-    }
-
-    // One statement for every row, not one per row.
-    for (let i = 0; i < ids.length; i += 2000) {
-      const s = (a: unknown[]) => a.slice(i, i + 2000);
-      await tx.$executeRaw`
-        UPDATE "import_rows" AS r SET
-          "parsed_date" = v.d::date,
-          "parsed_amount_minor" = v.a::bigint,
-          "parsed_direction" = v.dir::"TransactionDirection",
-          "parsed_description" = v.descr,
-          "row_status" = v.st::"ImportRowStatus",
-          "problem_reason" = v.reason
-        FROM unnest(
-          ${s(ids)}::text[], ${s(dates)}::text[], ${s(amounts)}::text[],
-          ${s(dirs)}::text[], ${s(descs)}::text[], ${s(statuses)}::text[],
-          ${s(reasons)}::text[]
-        ) AS v(id, d, a, dir, descr, st, reason)
-        WHERE r."id" = v.id
-          AND r."import_id" = ${imp.id}
-          AND r."user_id" = ${imp.userId}`;
-    }
-
-    await tx.import.update({
-      where: { id: imp.id },
-      data: {
-        status: 'MAPPED',
-        columnMapping: mapping as unknown as Prisma.InputJsonValue,
-        dateRangeStart: from ? toDateOnly(from) : null,
-        dateRangeEnd: to ? toDateOnly(to) : null,
-      },
-    });
   }
 }

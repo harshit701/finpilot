@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import { getImport, type ImportView } from '../api/imports';
 import { COPY } from '../import/copy';
 import { MapStep } from '../import/MapStep';
+import { ReviewStep } from '../import/ReviewStep';
 import { UploadStep } from '../import/UploadStep';
 
 const TOTAL_STEPS = 4;
@@ -100,22 +101,11 @@ export function ImportPage() {
       )}
 
       {view && !loading && view.status !== 'UPLOADED' && !remap && (
-        <div className="card">
-          <b className="num" style={{ fontSize: 18 }}>
-            {COPY.mappingSavedTitle}
-          </b>
-          <p className="muted" style={{ marginTop: 8, lineHeight: 1.5 }}>
-            {COPY.mappingSavedBody(view.rowCount)}
-          </p>
-          <div className="imp-actions">
-            <button type="button" className="link-btn" onClick={() => setRemap(true)}>
-              {COPY.back}
-            </button>
-            <button type="button" className="link-btn" onClick={() => navigate('/import')}>
-              {COPY.backToImports}
-            </button>
-          </div>
-        </div>
+        <ReviewStep
+          view={view}
+          onBack={() => setRemap(true)}
+          footer={() => <p className="imp-note">{COPY.addComesNext}</p>}
+        />
       )}
     </div>
   );

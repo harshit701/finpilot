@@ -15,7 +15,13 @@ export type AmountReading =
       /** "DR" or "CR" when the cell itself carried a direction marker. */
       marker: 'DR' | 'CR' | null;
     }
-  | { ok: false; reason: AmountProblem; message: string };
+  | {
+      ok: false;
+      reason: AmountProblem;
+      message: string;
+      /** Known even when the figure is not, so direction is not lost. */
+      sign?: { negative: boolean; marker: 'DR' | 'CR' | null };
+    };
 
 export type AmountProblem =
   | 'blank'
@@ -173,6 +179,7 @@ export function readAmount(input: unknown): AmountReading {
       return {
         ok: false,
         reason: 'excess_decimals',
+        sign: { negative, marker },
         message:
           'This amount has more than two decimal places. It has not been rounded.',
       };

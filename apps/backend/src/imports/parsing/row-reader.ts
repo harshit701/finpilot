@@ -167,6 +167,16 @@ export function readRow(cells: string[], m: ColumnMapping): ReadRow {
   const reading = readAmount(text);
   if (!reading.ok) {
     amountProblem(text, reading);
+    // A figure with too many decimals still says which way the money went.
+    if (m.amountMode === 'signed' && reading.sign) {
+      out.direction = reading.sign.marker
+        ? reading.sign.marker === 'DR'
+          ? 'EXPENSE'
+          : 'INCOME'
+        : reading.sign.negative === (m.negativeMeans === 'out')
+          ? 'EXPENSE'
+          : 'INCOME';
+    }
     return out;
   }
   out.amountMinor = reading.minor;

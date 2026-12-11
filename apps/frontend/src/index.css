@@ -1809,6 +1809,150 @@ a {
   line-height: 1.5;
 }
 
+.imp-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.imp-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 4px 0 12px;
+  padding-bottom: 4px;
+}
+
+.imp-tabs button {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 22px;
+  padding: 0 14px;
+  min-height: 40px;
+  font-size: 14px;
+}
+
+.imp-tabs button.is-on {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+  font-weight: 700;
+}
+
+.imp-rows {
+  padding: 4px 16px;
+}
+
+.imp-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.imp-row:last-child {
+  border-bottom: 0;
+}
+
+.imp-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.imp-row-top .tag {
+  flex: none;
+  font-size: 11px;
+  border-radius: 10px;
+  padding: 3px 9px;
+  background: var(--soft);
+  color: var(--mute);
+}
+
+.imp-reason {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.imp-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 13px;
+}
+
+.imp-compare > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.imp-compare .imp-reason {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.imp-edit {
+  margin-top: 10px;
+}
+
+.imp-edit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+
+.imp-wide {
+  grid-column: 1 / -1;
+}
+
+.imp-range {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.imp-group .imp-select {
+  margin-top: 10px;
+}
+
+.imp-apply {
+  margin-top: 10px;
+  width: 100%;
+}
+
+.imp-suggest {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.imp-btn {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 20px;
+  padding: 0 14px;
+  font-size: 13px;
+  min-height: 38px;
+  color: var(--ink);
+}
+
+.imp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 @media (min-width: 900px) {
   .imp-page {
     max-width: 760px;
