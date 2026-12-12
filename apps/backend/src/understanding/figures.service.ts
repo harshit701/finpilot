@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { liveScope } from '../transactions/scope';
+import { spendingWhere, summariseFlows } from '../transactions/totals';
 import {
   endOfMonth,
   startOfMonth,
@@ -53,7 +54,7 @@ export class FiguresService {
 
   private async month(userId: string, from: string): Promise<MonthTotals> {
     const groups = await this.prisma.transaction.groupBy({
-      by: ['direction'],
+      by: ['direction', 'categoryId'],
       where: {
         ...liveScope(userId),
         txnDate: {
@@ -64,12 +65,23 @@ export class FiguresService {
       _sum: { amountMinor: true },
       _count: { _all: true },
     });
-    const sum = (d: 'EXPENSE' | 'INCOME') =>
-      Number(groups.find((g) => g.direction === d)?._sum.amountMinor ?? 0n);
+    const categories = await this.prisma.category.findMany({
+      where: { userId },
+      select: { id: true, type: true },
+    });
+    const types = new Map(categories.map((c) => [c.id, c.type]));
+    const flows = summariseFlows(
+      groups.map((g) => ({
+        direction: g.direction,
+        categoryId: g.categoryId,
+        amountMinor: Number(g._sum.amountMinor ?? 0n),
+      })),
+      (id) => types.get(id),
+    );
     return {
       from,
-      incomeMinor: sum('INCOME'),
-      expenseMinor: sum('EXPENSE'),
+      incomeMinor: flows.incomeMinor,
+      expenseMinor: flows.spendingMinor,
       count: groups.reduce((a, g) => a + g._count._all, 0),
     };
   }
@@ -176,7 +188,7 @@ export class FiguresService {
       by: ['categoryId'],
       where: {
         ...liveScope(userId),
-        direction: 'EXPENSE',
+        ...spendingWhere,
         txnDate: { gte: toDateOnly(from), lte: toDateOnly(endOfMonth(from)) },
       },
       _sum: { amountMinor: true },

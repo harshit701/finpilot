@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { liveScope } from '../transactions/scope';
+import { spendingWhere } from '../transactions/totals';
 import {
   fromDateOnly,
   periodRange,
@@ -96,7 +97,7 @@ export class CompletenessService {
       };
       const [spent, days] = await Promise.all([
         this.prisma.transaction.aggregate({
-          where: { ...where, direction: 'EXPENSE' },
+          where: { ...where, ...spendingWhere },
           _sum: { amountMinor: true },
         }),
         this.prisma.transaction.groupBy({ by: ['txnDate'], where }),

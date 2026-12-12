@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CompletenessService } from '../completeness/completeness.service';
 import type { Goal, Prisma } from '../generated/prisma/client';
+import { flowOf, summariseFlows } from '../transactions/totals';
 import { liveScope } from '../transactions/scope';
 import {
   fromDateOnly,
@@ -191,21 +192,36 @@ export class GoalsService {
       from > to
         ? []
         : await this.prisma.transaction.groupBy({
-            by: ['direction'],
+            by: ['direction', 'categoryId'],
             where: {
               ...liveScope(userId),
               txnDate: { gte: toDateOnly(from), lte: toDateOnly(to) },
             },
             _sum: { amountMinor: true },
           });
-    const sum = (direction: 'INCOME' | 'EXPENSE') =>
-      Number(
-        groups.find((g) => g.direction === direction)?._sum.amountMinor ?? 0n,
-      );
+    const ids = groups.flatMap((g) => (g.categoryId ? [g.categoryId] : []));
+    const types = new Map(
+      (
+        await this.prisma.category.findMany({
+          where: { userId, id: { in: [...new Set(ids)] } },
+          select: { id: true, type: true },
+        })
+      ).map((c) => [c.id, c.type]),
+    );
+    // Story 10.4: money put into investing still counts as progress (it is in
+    // the Difference); money moved between accounts does not count at all.
+    const flows = summariseFlows(
+      groups.map((g) => ({
+        direction: g.direction,
+        categoryId: g.categoryId,
+        amountMinor: Number(g._sum.amountMinor ?? 0n),
+      })),
+      (id) => types.get(id),
+    );
     return buildProgress({
       targetMinor: Number(goal.targetAmountMinor),
       declaredMinor: Number(goal.savedAmountMinor),
-      observedSurplusMinor: sum('INCOME') - sum('EXPENSE'),
+      observedSurplusMinor: flows.differenceMinor,
       observedFrom: from,
       observedTo: to,
     });
@@ -265,10 +281,14 @@ export class GoalsService {
       let expenseCount = 0;
       for (const g of perMonth[i]) {
         const amount = Number(g._sum.amountMinor ?? 0n);
-        if (g.direction === 'INCOME') {
+        const flow = flowOf(
+          g.direction,
+          g.categoryId ? byId.get(g.categoryId)?.type : null,
+        );
+        if (flow === 'income') {
           incomeMinor += amount;
           incomeCount += g._count._all;
-        } else {
+        } else if (flow === 'spending') {
           expenseMinor += amount;
           expenseCount += g._count._all;
           totals.set(g.categoryId, (totals.get(g.categoryId) ?? 0) + amount);
