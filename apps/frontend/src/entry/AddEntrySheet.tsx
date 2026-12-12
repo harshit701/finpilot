@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
-import { KIND_COPY } from '../pages/categoryCopy';
-import { createCategory, type Direction } from '../api/categories';
+import { KIND_COPY, KIND_ORDER } from '../pages/categoryCopy';
+import { createCategory, type CategoryType, type Direction } from '../api/categories';
 import { createTransaction, suggestedCategories, type SuggestedCategory } from '../api/transactions';
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, parseAmount } from '../money';
 import { DatePicker } from '../components/DatePicker';
 
 interface Draft {
+  /** What the entry is: spending, income, investing or a transfer. */
+  kind: CategoryType;
+  /** Which way the money moved. Spending is always out and income always in. */
   direction: Direction;
   amount: string;
   categoryId: string | null;
@@ -15,7 +18,7 @@ interface Draft {
   date: string | null;
 }
 
-const EMPTY_DRAFT: Draft = { direction: 'EXPENSE', amount: '', categoryId: null, note: '', date: null };
+const EMPTY_DRAFT: Draft = { kind: 'EXPENSE', direction: 'EXPENSE', amount: '', categoryId: null, note: '', date: null };
 
 /** Survives closing and reopening the sheet within one session. */
 let draft: Draft = { ...EMPTY_DRAFT };
@@ -30,6 +33,7 @@ interface Props {
 }
 
 export function AddEntrySheet({ onClose, onSaved }: Props) {
+  const [kind, setKind] = useState<CategoryType>(draft.kind);
   const [direction, setDirection] = useState<Direction>(draft.direction);
   const [amount, setAmount] = useState(draft.amount);
   const [categoryId, setCategoryId] = useState<string | null>(draft.categoryId);
@@ -62,18 +66,25 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
   };
 
   useEffect(() => {
-    draft = { direction, amount, categoryId, note, date };
-  }, [direction, amount, categoryId, note, date]);
+    draft = { kind, direction, amount, categoryId, note, date };
+  }, [kind, direction, amount, categoryId, note, date]);
 
   useEffect(() => {
     let cancelled = false;
     suggestedCategories(direction)
       .then((res) => {
         if (cancelled) return;
-        setCategories(res.items);
+        // Only categories of the chosen kind: spending leaves out investing and transfers.
+        const ofKind = res.items.filter((c) => c.type === kind);
+        setCategories(ofKind);
         setCategoriesFailed(false);
         // A saved draft may point at a category that no longer exists.
-        setCategoryId((current) => (current && res.items.some((c) => c.id === current) ? current : null));
+        // Investing and transfers start on their own category, because an
+        // entry with none is counted as spending or income.
+        const needsOne = kind === 'INVESTING' || kind === 'TRANSFER';
+        setCategoryId((current) =>
+          current && ofKind.some((c) => c.id === current) ? current : needsOne ? (ofKind[0]?.id ?? null) : null,
+        );
       })
       .catch(() => {
         if (!cancelled) setCategoriesFailed(true);
@@ -81,7 +92,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [direction]);
+  }, [direction, kind]);
 
   const close = useCallback(() => {
     onClose();
@@ -101,15 +112,24 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
   const visible = showAll ? categories : categories.slice(0, VISIBLE_CHIPS);
   const selected = categories.find((c) => c.id === categoryId) ?? null;
 
-  const changeDirection = (next: Direction) => {
-    if (next === direction) return;
+  const changeKind = (next: CategoryType) => {
+    if (next === kind) return;
     touch();
-    setDirection(next);
-    // A category belongs to one direction, so it cannot carry across.
+    setKind(next);
+    // Spending is money out and income is money in; investing and transfers keep the last choice.
+    if (next === 'EXPENSE') setDirection('EXPENSE');
+    else if (next === 'INCOME') setDirection('INCOME');
+    // A category belongs to one kind, so it cannot carry across.
     setCategoryId(null);
     setCategories([]);
     setShowAll(false);
     setAdding(false);
+  };
+
+  const changeFlow = (next: Direction) => {
+    if (next === direction) return;
+    touch();
+    setDirection(next);
   };
 
   const addCategory = async () => {
@@ -119,7 +139,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
       return;
     }
     try {
-      const created = await createCategory({ name, type: direction });
+      const created = await createCategory({ name, type: kind });
       const chip: SuggestedCategory = {
         id: created.id,
         name: created.name,
@@ -189,7 +209,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
     }
   };
 
-  const isIncome = direction === 'INCOME';
+  const hasFlow = kind === 'INVESTING' || kind === 'TRANSFER';
 
   return (
     <div
@@ -207,13 +227,23 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
         </div>
 
         <div className="seg-toggle" role="group" aria-label="Kind of entry">
-          <button type="button" aria-pressed={!isIncome} onClick={() => changeDirection('EXPENSE')}>
-            Spending
-          </button>
-          <button type="button" aria-pressed={isIncome} onClick={() => changeDirection('INCOME')}>
-            Income
-          </button>
+          {KIND_ORDER.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => changeKind(k)}>
+              {KIND_COPY[k].title}
+            </button>
+          ))}
         </div>
+        {hasFlow && (
+          <div className="seg-toggle" role="group" aria-label="Which way the money moved">
+            <button type="button" aria-pressed={direction === 'EXPENSE'} onClick={() => changeFlow('EXPENSE')}>
+              Money out
+            </button>
+            <button type="button" aria-pressed={direction === 'INCOME'} onClick={() => changeFlow('INCOME')}>
+              Money in
+            </button>
+          </div>
+        )}
+        {hasFlow && <p className="hint">{KIND_COPY[kind].blurb}</p>}
 
         <div className="field">
           <label htmlFor="entry-amount">Amount</label>
@@ -275,16 +305,13 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
               </button>
             )}
           </div>
-          {selected && (selected.type === 'INVESTING' || selected.type === 'TRANSFER') && (
-            <p className="hint">{KIND_COPY[selected.type].blurb}</p>
-          )}
           {categoriesFailed && (
             <p className="hint">Categories could not load. You can still save, and file this later.</p>
           )}
           {adding && (
             <div className="new-cat">
               <input
-                aria-label={isIncome ? 'New income category name' : 'New spending category name'}
+                aria-label={`New ${KIND_COPY[kind].title.toLowerCase()} category name`}
                 maxLength={40}
                 value={newName}
                 autoFocus
