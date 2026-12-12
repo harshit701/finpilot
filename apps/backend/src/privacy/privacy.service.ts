@@ -111,6 +111,7 @@ export class PrivacyService {
   async exportJson(userId: string) {
     const d = await this.collect(userId);
     const nameOf = new Map(d.categories.map((c) => [c.id, c.name]));
+    const typeOf = new Map(d.categories.map((c) => [c.id, c.type]));
 
     return {
       exportedAt: new Date().toISOString(),
@@ -141,6 +142,8 @@ export class PrivacyService {
         direction: t.direction,
         amountMinor: Number(t.amountMinor),
         category: t.categoryId ? (nameOf.get(t.categoryId) ?? null) : null,
+        // Money in and out are by direction; this says what the category is for.
+        categoryType: t.categoryId ? (typeOf.get(t.categoryId) ?? null) : null,
         note: t.note,
         imported: t.importId !== null,
         createdAt: t.createdAt.toISOString(),
@@ -199,14 +202,16 @@ export class PrivacyService {
   async exportCsv(userId: string) {
     const d = await this.collect(userId);
     const nameOf = new Map(d.categories.map((c) => [c.id, c.name]));
+    const typeOf = new Map(d.categories.map((c) => [c.id, c.type]));
     return csvRows([
-      ['Date', 'Direction', 'Amount (₹)', 'Amount (paise)', 'Category', 'Note', 'Imported'],
+      ['Date', 'Direction', 'Amount (₹)', 'Amount (paise)', 'Category', 'Category type', 'Note', 'Imported'],
       ...d.transactions.map((t) => [
         fromDateOnly(t.txnDate),
         t.direction === 'INCOME' ? 'Money in' : 'Money out',
         paiseToRupeeText(Number(t.amountMinor)),
         Number(t.amountMinor),
         t.categoryId ? (nameOf.get(t.categoryId) ?? '') : '',
+        t.categoryId ? (typeOf.get(t.categoryId) ?? '') : '',
         t.note ?? '',
         t.importId ? 'Yes' : 'No',
       ]),

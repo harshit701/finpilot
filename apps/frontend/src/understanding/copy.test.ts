@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COPY, describeChange, emptyPeriodBody, emptyPeriodTitle } from './copy';
+import { COPY, describeChange, emptyPeriodBody, emptyPeriodTitle, transferLine } from './copy';
 import { lintTone } from './toneLint';
 import type { Change } from '../api/dashboard';
 
@@ -15,6 +15,11 @@ const change = (over: Partial<Change>): Change => ({
 
 describe('tone review of interface copy (Story 7.6)', () => {
   it.each(Object.entries(COPY))('%s passes the tone lint', (_key, text) => {
+    expect({ text, violations: lintTone(text) }).toEqual({ text, violations: [] });
+  });
+
+  it('words the transfer line as a fact, with no rating', () => {
+    const text = transferLine('₹8,000');
     expect({ text, violations: lintTone(text) }).toEqual({ text, violations: [] });
   });
 

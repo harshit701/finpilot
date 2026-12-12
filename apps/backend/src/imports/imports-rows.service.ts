@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { categoryAcceptsDirection } from '../categories/category-rules';
 import { Prisma } from '../generated/prisma/client';
 import type { Import } from '../generated/prisma/client';
 import { fromDateOnly, toDateOnly } from '../common/calendar';
@@ -710,7 +711,7 @@ export class ImportRowsService {
       where: { id: categoryId, userId },
     });
     if (!c) throw new NotFoundException('Category not found.');
-    if (direction && c.type !== direction) {
+    if (direction && !categoryAcceptsDirection(c.type, direction)) {
       throw new BadRequestException(
         direction === 'EXPENSE'
           ? 'That is an income category, so it cannot be used on a spending row.'
@@ -856,7 +857,10 @@ export class ImportRowsService {
       let suggestion: { categoryId: string; matches: number } | null = null;
       if (tally) {
         const best = [...tally.entries()]
-          .filter(([cid]) => catById.get(cid)?.type === dir)
+          .filter(([cid]) => {
+            const type = catById.get(cid)?.type;
+            return type !== undefined && categoryAcceptsDirection(type, dir);
+          })
           .sort((a, b) => b[1] - a[1])[0];
         if (best) suggestion = { categoryId: best[0], matches: best[1] };
       }

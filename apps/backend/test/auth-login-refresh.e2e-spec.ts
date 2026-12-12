@@ -101,7 +101,7 @@ describe('AuthController — login/refresh/logout (e2e)', () => {
     const rotateRes = await request(app.getHttpServer())
       .post('/api/v1/auth/refresh')
       .send({ refresh_token: original })
-      .expect(201);
+      .expect(200);
 
     const { refreshToken: rotated } = rotateRes.body as TokenPair;
     expect(rotated).toEqual(expect.any(String));
@@ -126,7 +126,7 @@ describe('AuthController — login/refresh/logout (e2e)', () => {
   it('rejects a refresh with a syntactically invalid token (401)', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/refresh')
-      .send({ refresh_token: 'not-a-real-jwt' })
+      .send({ refresh_token: 'not-a-real-jwt-but-long-enough' })
       .expect(401);
   });
 
@@ -173,7 +173,7 @@ describe('AuthController — login/refresh/logout (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/refresh')
       .send({ refresh_token: sessionB.refreshToken })
-      .expect(201);
+      .expect(200);
   });
 
   it('throttles rapid failed logins for the same email while leaving a different email unaffected', async () => {

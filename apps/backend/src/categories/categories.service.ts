@@ -20,7 +20,7 @@ import {
 export interface CategoryView {
   id: string;
   name: string;
-  type: 'EXPENSE' | 'INCOME';
+  type: 'EXPENSE' | 'INCOME' | 'INVESTING' | 'TRANSFER';
   icon: string | null;
   colour: string | null;
   isDefault: boolean;
@@ -28,6 +28,13 @@ export interface CategoryView {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const KIND_LABEL: Record<string, string> = {
+  EXPENSE: 'spending',
+  INCOME: 'income',
+  INVESTING: 'investing',
+  TRANSFER: 'transfer',
+};
 
 const isUniqueViolation = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
@@ -108,7 +115,7 @@ export class CategoriesService {
   }
 
   private duplicate(name: string, type: string) {
-    const label = type === 'INCOME' ? 'income' : 'spending';
+    const label = KIND_LABEL[type] ?? 'spending';
     return new ConflictException(
       `You already have a ${label} category called “${name.trim()}”.`,
     );
@@ -187,7 +194,7 @@ export class CategoriesService {
       });
       if (!target || target.type !== category.type) {
         throw new ConflictException(
-          'Choose another category of the same kind (spending or income).',
+          'Choose another category of the same kind (spending, income, investing or transfer).',
         );
       }
     }

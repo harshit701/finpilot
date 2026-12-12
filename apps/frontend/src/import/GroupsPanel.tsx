@@ -30,7 +30,10 @@ function GroupCard({
   busy: boolean;
   onApply: (group: ImportGroup, categoryId: string | null) => void;
 }) {
-  const options = categories.filter((c) => c.type === group.direction);
+  // Investing and transfer categories take money either way (Story 10.1).
+  const options = categories.filter(
+    (c) => c.type === 'INVESTING' || c.type === 'TRANSFER' || c.type === group.direction,
+  );
   const current = group.state === 'assigned' ? (group.categoryId ?? '') : '';
   const [choice, setChoice] = useState(current);
   useEffect(() => setChoice(current), [current]);
@@ -202,6 +205,8 @@ export function GroupsPanel({ importId, categories, onCategoryAdded, onMessage }
               options={[
                 { value: 'EXPENSE', label: COPY.catNewSpend },
                 { value: 'INCOME', label: COPY.catNewIncome },
+                { value: 'INVESTING', label: COPY.catNewInvesting },
+                { value: 'TRANSFER', label: COPY.catNewTransfer },
               ]}
             />
           </div>

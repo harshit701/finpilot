@@ -128,6 +128,30 @@ The figure counts entries by the date they carry, so money that arrives in one m
 The figure moves from one period to the next. One month with a large bill can change it, so a single period on its own says little about the next.`,
   },
   {
+    key: 'concept.investing',
+    version: 1,
+    title: 'Money put into investing',
+    summary: 'Money moved into investing, counted on its own',
+    group: 'concepts',
+    sortOrder: 35,
+    template: `The amount put into investing is money moved out of your accounts to be held rather than spent. It is counted on its own, so it is not part of money out.
+
+Difference is money in, minus money out. The amount put into investing is how much of that Difference went into investing during the period, and kept as cash is the part that stayed. If more was taken out of investing than was put in, the figure is described as taken out.
+
+FinPilot records only the amounts you enter. It does not show what anything is worth or how it has done.`,
+  },
+  {
+    key: 'concept.transfers',
+    version: 1,
+    title: 'Moved between accounts',
+    summary: 'Money shifted between your own accounts, not counted',
+    group: 'concepts',
+    sortOrder: 36,
+    template: `Moved between accounts is money you shift from one of your own accounts to another, such as paying a card bill from a bank account. The money has not been earned or spent, only moved, so it is not counted in money in, money out or Difference.
+
+If the card purchases are recorded as well, counting the bill payment too would count the same money twice. A quiet line on Home shows the total moved, so the number is visible.`,
+  },
+  {
     key: 'concept.breakdown',
     version: 1,
     title: 'Where the money went',

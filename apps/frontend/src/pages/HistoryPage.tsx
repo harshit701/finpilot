@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { listCategories, type Category, type CategoryType } from '../api/categories';
+import { listCategories, type Category, type Direction } from '../api/categories';
 import {
   listTransactions,
   restoreTransaction,
@@ -31,7 +31,7 @@ const SORTS: { value: TransactionSort; label: string }[] = [
 interface Query {
   from: string;
   to: string;
-  direction: CategoryType | '';
+  direction: Direction | '';
   /** A category id, "none" for uncategorised, or '' for any. */
   category: string;
   minText: string;
@@ -61,7 +61,7 @@ function readQuery(params: URLSearchParams): Query {
   const from = dateParam('from');
   const to = dateParam('to');
   const dir = (params.get('direction') ?? '').toUpperCase();
-  const direction: CategoryType | '' = dir === 'EXPENSE' || dir === 'INCOME' ? dir : '';
+  const direction: Direction | '' = dir === 'EXPENSE' || dir === 'INCOME' ? dir : '';
   const category = params.get('category') ?? '';
   const minText = (params.get('min') ?? '').trim();
   const maxText = (params.get('max') ?? '').trim();
@@ -141,7 +141,7 @@ export function HistoryPage() {
 
   const [items, setItems] = useState<Transaction[]>([]);
   const [total, setTotal] = useState(0);
-  const [sum, setSum] = useState({ incomeMinor: 0, expenseMinor: 0 });
+  const [sum, setSum] = useState({ incomeMinor: 0, expenseMinor: 0, investedNetMinor: 0 });
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [fetching, setFetching] = useState(true);
@@ -624,6 +624,13 @@ export function HistoryPage() {
               {showReceived && (
                 <>
                   {' · '}Received <span className="num">{formatRupees(sum.incomeMinor)}</span>
+                </>
+              )}
+              {sum.investedNetMinor !== 0 && (
+                <>
+                  {' · '}
+                  {sum.investedNetMinor < 0 ? 'Money out of investing' : 'Money into investing'}{' '}
+                  <span className="num">{formatRupees(Math.abs(sum.investedNetMinor))}</span>
                 </>
               )}
               {filtersActive && <span className="muted"> (filtered view, not all your entries)</span>}

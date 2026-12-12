@@ -21,8 +21,8 @@ export class CreateCategoryDto {
   @MaxLength(40)
   name!: string;
 
-  @IsIn(['EXPENSE', 'INCOME'])
-  type!: 'EXPENSE' | 'INCOME';
+  @IsIn(['EXPENSE', 'INCOME', 'INVESTING', 'TRANSFER'])
+  type!: 'EXPENSE' | 'INCOME' | 'INVESTING' | 'TRANSFER';
 
   @IsOptional()
   @IsString()

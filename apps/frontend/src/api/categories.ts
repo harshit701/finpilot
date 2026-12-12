@@ -1,6 +1,10 @@
 import { apiFetch } from './client';
 
-export type CategoryType = 'EXPENSE' | 'INCOME';
+/** Which way money moved on an entry. */
+export type Direction = 'EXPENSE' | 'INCOME';
+
+/** What a category is for. Investing and transfer take money either way. */
+export type CategoryType = Direction | 'INVESTING' | 'TRANSFER';
 
 export interface Category {
   id: string;

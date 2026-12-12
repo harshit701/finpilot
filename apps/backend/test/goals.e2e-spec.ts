@@ -366,7 +366,9 @@ describeDb('Goals and observability (e2e, real test database)', () => {
       expect(basis.months.map((m: any) => m.surplusMinor)).toEqual([
         2_000_000, 2_100_000, 1_900_000,
       ]);
-      expect(basis.mayBeIncomplete).toBe(false);
+      // A stated income far above the logged spending is read as possibly
+      // incomplete (Story 8.2); it has no effect on the projection above.
+      expect(basis.mayBeIncomplete).toBe(true);
     });
 
     it('gives no timeline when the typical month has nothing left, and says so with figures', async () => {

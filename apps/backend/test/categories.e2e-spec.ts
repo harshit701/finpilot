@@ -15,7 +15,7 @@ const PASSWORD = 'Password1!x';
 interface Category {
   id: string;
   name: string;
-  type: 'EXPENSE' | 'INCOME';
+  type: 'EXPENSE' | 'INCOME' | 'INVESTING' | 'TRANSFER';
   isDefault: boolean;
   transactionCount: number;
 }
@@ -98,11 +98,13 @@ describeDb('Categories (e2e, real test database)', () => {
   });
 
   describe('defaults (Story 2.1)', () => {
-    it('provisions 16 spending and 3 income categories per account', async () => {
+    it('provisions 16 spending, 3 income, 1 investing and 1 transfer category per account', async () => {
       const { auth } = await newUser();
       const l = await list(auth);
 
       expect(l.items.filter((c) => c.type === 'EXPENSE')).toHaveLength(16);
+      expect(l.items.filter((c) => c.type === 'INVESTING')).toHaveLength(1);
+      expect(l.items.filter((c) => c.type === 'TRANSFER')).toHaveLength(1);
       expect(l.items.filter((c) => c.type === 'INCOME')).toHaveLength(3);
       expect(l.items.every((c) => c.isDefault)).toBe(true);
       expect(l.uncategorisedCount).toBe(0);
@@ -184,7 +186,7 @@ describeDb('Categories (e2e, real test database)', () => {
           expect(res.status).toBe(201); // a different word, not a variant
         } else {
           expect(res.status).toBe(409);
-          expect((res.body as { message: string }).message).toMatch(
+          expect((res.body as { error: { message: string } }).error.message).toMatch(
             /already have a spending category/,
           );
         }
@@ -328,7 +330,7 @@ describeDb('Categories (e2e, real test database)', () => {
         .delete(`/api/v1/categories/${c.id}`)
         .set(auth)
         .expect(409);
-      expect((res.body as { message: string }).message).toMatch(/4 entries/);
+      expect((res.body as { error: { message: string } }).error.message).toMatch(/4 entries/);
       expect(byName(await list(auth), 'Shopping')).toBeDefined();
     });
 
@@ -463,7 +465,7 @@ describeDb('Categories (e2e, real test database)', () => {
         .set(auth)
         .expect(201);
       expect(second.body).toEqual({ restored: 0 });
-      expect((await list(auth)).items).toHaveLength(19);
+      expect((await list(auth)).items).toHaveLength(21);
     });
 
     it('does not duplicate a renamed default', async () => {
@@ -491,7 +493,7 @@ describeDb('Categories (e2e, real test database)', () => {
         .post('/api/v1/categories/restore-defaults')
         .set(auth)
         .expect(201);
-      expect(res.body).toEqual({ restored: 19 });
+      expect(res.body).toEqual({ restored: 21 });
     });
   });
 

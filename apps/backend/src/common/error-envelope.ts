@@ -18,6 +18,16 @@ export interface ErrorEnvelope {
   };
 }
 
+/**
+ * A server-side failure whose message was written for a person (for example
+ * "Nothing was added ... you can try again"). Any other 5xx message is hidden.
+ */
+export class UserFacingException extends HttpException {
+  constructor(message: string, status = 500) {
+    super(message, status);
+  }
+}
+
 export const GENERIC_SERVER_MESSAGE =
   'Something went wrong on our side. Please try again in a moment.';
 const VALIDATION_MESSAGE = 'Some details need attention.';
@@ -76,6 +86,12 @@ export function buildErrorEnvelope(exception: unknown): {
 
   const status = exception.getStatus();
   if (status >= 500) {
+    if (exception instanceof UserFacingException) {
+      return {
+        status,
+        body: { error: { code: 'INTERNAL_ERROR', message: exception.message } },
+      };
+    }
     return {
       status,
       body: {

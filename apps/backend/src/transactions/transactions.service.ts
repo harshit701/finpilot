@@ -9,6 +9,11 @@ import { Prisma } from '../generated/prisma/client';
 import type { Transaction } from '../generated/prisma/client';
 import { fromDateOnly, toDateOnly, todayInIST } from '../common/calendar';
 import { liveScope } from './scope';
+import { summariseFlows } from './totals';
+import {
+  categoryAcceptsDirection,
+  typesFor,
+} from '../categories/category-rules';
 import {
   CreateTransactionDto,
   ListTransactionsQueryDto,
@@ -89,7 +94,7 @@ export class TransactionsService {
       where: { id: categoryId, userId },
     });
     if (!category) throw new NotFoundException('Category not found.');
-    if (category.type !== direction) {
+    if (!categoryAcceptsDirection(category.type, direction)) {
       throw new BadRequestException(
         direction === 'EXPENSE'
           ? 'categoryId: that is an income category, so it cannot be used on a spending entry'
@@ -217,24 +222,42 @@ export class TransactionsService {
         take: pageSize,
       }),
       this.prisma.transaction.groupBy({
-        by: ['direction'],
+        by: ['direction', 'categoryId'],
         where,
         _sum: { amountMinor: true },
       }),
     ]);
 
-    const sumOf = (direction: 'EXPENSE' | 'INCOME') =>
-      Number(
-        sums.find((g) => g.direction === direction)?._sum.amountMinor ?? 0n,
-      );
+    const ids = [...new Set(sums.flatMap((g) => (g.categoryId ? [g.categoryId] : [])))];
+    const types = new Map(
+      (
+        await this.prisma.category.findMany({
+          where: { userId, id: { in: ids } },
+          select: { id: true, type: true },
+        })
+      ).map((c) => [c.id, c.type]),
+    );
+    const flows = summariseFlows(
+      sums.map((g) => ({
+        direction: g.direction,
+        categoryId: g.categoryId,
+        amountMinor: Number(g._sum.amountMinor ?? 0n),
+      })),
+      (id) => types.get(id),
+    );
 
     return {
       items: rows.map((r) => this.view(r)),
       page,
       pageSize,
       total,
-      // Both directions, never netted by sign: the caller decides what to show.
-      sum: { incomeMinor: sumOf('INCOME'), expenseMinor: sumOf('EXPENSE') },
+      // Money in and money spent are never netted by sign; investing sits
+      // outside both and transfers are in none of them (Story 10.2).
+      sum: {
+        incomeMinor: flows.incomeMinor,
+        expenseMinor: flows.spendingMinor,
+        investedNetMinor: flows.investedNetMinor,
+      },
     };
   }
 
@@ -314,23 +337,20 @@ export class TransactionsService {
   async suggestions(userId: string, direction: 'EXPENSE' | 'INCOME') {
     const since = new Date(Date.now() - SUGGESTION_WINDOW_DAYS * 86_400_000);
 
-    const [categories, usage] = await Promise.all([
-      this.prisma.category.findMany({
-        where: { userId, type: direction },
-        orderBy: { createdAt: 'asc' },
-      }),
-      this.prisma.transaction.groupBy({
-        by: ['categoryId'],
-        where: {
-          ...this.scope(userId),
-          direction,
-          categoryId: { not: null },
-          createdAt: { gte: since },
-        },
-        _count: { _all: true },
-        _max: { createdAt: true },
-      }),
-    ]);
+    const categories = await this.prisma.category.findMany({
+      where: { userId, type: { in: typesFor(direction) } },
+      orderBy: { createdAt: 'asc' },
+    });
+    const usage = await this.prisma.transaction.groupBy({
+      by: ['categoryId'],
+      where: {
+        ...this.scope(userId),
+        categoryId: { in: categories.map((c) => c.id) },
+        createdAt: { gte: since },
+      },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
 
     const stats = new Map(
       usage.map((u) => [

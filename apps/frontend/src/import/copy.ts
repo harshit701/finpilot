@@ -161,6 +161,8 @@ export const COPY = {
   catNewKind: 'Type',
   catNewSpend: 'Spending',
   catNewIncome: 'Income',
+  catNewInvesting: 'Investing',
+  catNewTransfer: 'Transfer',
   catNewAdd: 'Add category',
   catNewDone: 'Category added',
   catMore: 'Show more groups',

@@ -139,6 +139,7 @@ describeDb(
         expect(list.sum).toEqual({
           incomeMinor: 8500000,
           expenseMinor: 174950,
+          investedNetMinor: 0,
         });
 
         const rows = await ctx.prisma.importRow.findMany({

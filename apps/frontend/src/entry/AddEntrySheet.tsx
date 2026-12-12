@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
-import { createCategory, type CategoryType } from '../api/categories';
+import { KIND_COPY } from '../pages/categoryCopy';
+import { createCategory, type Direction } from '../api/categories';
 import { createTransaction, suggestedCategories, type SuggestedCategory } from '../api/transactions';
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, parseAmount } from '../money';
 import { DatePicker } from '../components/DatePicker';
 
 interface Draft {
-  direction: CategoryType;
+  direction: Direction;
   amount: string;
   categoryId: string | null;
   note: string;
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export function AddEntrySheet({ onClose, onSaved }: Props) {
-  const [direction, setDirection] = useState<CategoryType>(draft.direction);
+  const [direction, setDirection] = useState<Direction>(draft.direction);
   const [amount, setAmount] = useState(draft.amount);
   const [categoryId, setCategoryId] = useState<string | null>(draft.categoryId);
   const [note, setNote] = useState(draft.note);
@@ -100,7 +101,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
   const visible = showAll ? categories : categories.slice(0, VISIBLE_CHIPS);
   const selected = categories.find((c) => c.id === categoryId) ?? null;
 
-  const changeDirection = (next: CategoryType) => {
+  const changeDirection = (next: Direction) => {
     if (next === direction) return;
     touch();
     setDirection(next);
@@ -274,6 +275,9 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
               </button>
             )}
           </div>
+          {selected && (selected.type === 'INVESTING' || selected.type === 'TRANSFER') && (
+            <p className="hint">{KIND_COPY[selected.type].blurb}</p>
+          )}
           {categoriesFailed && (
             <p className="hint">Categories could not load. You can still save, and file this later.</p>
           )}

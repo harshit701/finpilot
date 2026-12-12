@@ -1135,6 +1135,25 @@ a {
   text-align: center;
 }
 
+.dash-used {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+  display: grid;
+  gap: 6px;
+}
+
+.dash-used li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dash-used li > span:first-child {
+  flex: 1;
+}
+
 .dash-skeleton .sk {
   height: 72px;
   border-radius: 14px;

@@ -1,10 +1,10 @@
 import { apiFetch } from './client';
-import type { CategoryType } from './categories';
+import type { CategoryType, Direction } from './categories';
 
 export interface Transaction {
   id: string;
   amountMinor: number;
-  direction: CategoryType;
+  direction: Direction;
   /** YYYY-MM-DD, a calendar date rather than a timestamp. */
   date: string;
   categoryId: string | null;
@@ -19,7 +19,7 @@ export interface TransactionFilter {
   /** Inclusive YYYY-MM-DD bounds. */
   from?: string;
   to?: string;
-  direction?: CategoryType;
+  direction?: Direction;
   categoryId?: string;
   uncategorised?: boolean;
   minAmountMinor?: number;
@@ -34,7 +34,7 @@ export interface TransactionPage {
   pageSize: number;
   total: number;
   /** Totals for the whole filtered set, not just this page. */
-  sum: { incomeMinor: number; expenseMinor: number };
+  sum: { incomeMinor: number; expenseMinor: number; investedNetMinor: number };
 }
 
 export interface TransactionPatch {
@@ -47,7 +47,7 @@ export interface TransactionPatch {
 
 export interface NewTransaction {
   amountMinor: number;
-  direction: CategoryType;
+  direction: Direction;
   date?: string;
   categoryId?: string | null;
   note?: string | null;
@@ -101,6 +101,6 @@ export function restoreTransaction(id: string) {
   return apiFetch<Transaction>(`/transactions/${encodeURIComponent(id)}/restore`, { method: 'POST' });
 }
 
-export function suggestedCategories(direction: CategoryType) {
+export function suggestedCategories(direction: Direction) {
   return apiFetch<{ items: SuggestedCategory[] }>(`/transactions/suggestions?direction=${direction}`);
 }

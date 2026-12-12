@@ -7,7 +7,11 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { buildErrorEnvelope, GENERIC_SERVER_MESSAGE } from './error-envelope';
+import {
+  buildErrorEnvelope,
+  GENERIC_SERVER_MESSAGE,
+  UserFacingException,
+} from './error-envelope';
 
 describe('buildErrorEnvelope (Story 9.2)', () => {
   it('keys validation failures by field, all at once', () => {
@@ -76,6 +80,14 @@ describe('buildErrorEnvelope (Story 9.2)', () => {
         error: { code: 'INTERNAL_ERROR', message: GENERIC_SERVER_MESSAGE },
       });
     }
+  });
+
+  it('shows a server-side message only when it was written for a person', () => {
+    const out = buildErrorEnvelope(new UserFacingException('Nothing was added. Try again.'));
+    expect(out.status).toBe(500);
+    expect(out.body).toEqual({
+      error: { code: 'INTERNAL_ERROR', message: 'Nothing was added. Try again.' },
+    });
   });
 
   it('always has exactly the documented shape', () => {

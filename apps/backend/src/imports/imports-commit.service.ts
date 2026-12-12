@@ -2,8 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   HttpException,
-  Injectable,
-  InternalServerErrorException,
+  Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,6 +10,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import type { Import } from '../generated/prisma/client';
 import { fromDateOnly } from '../common/calendar';
+import { summariseFlows } from '../transactions/totals';
+import { UserFacingException } from '../common/error-envelope';
 import { liveScope } from '../transactions/scope';
 import { ImportRowsService } from './imports-rows.service';
 import { RowsQueryDto } from './dto/rows.dto';
@@ -59,7 +60,7 @@ export class ImportsCommitService {
     const base = { importId: imp.id, userId: imp.userId };
     const cats = await db.category.findMany({
       where: { userId: imp.userId },
-      select: { id: true },
+      select: { id: true, type: true },
     });
     const [byStatus, byDirection, uncategorised, range] = await Promise.all([
       db.importRow.groupBy({
@@ -68,7 +69,7 @@ export class ImportsCommitService {
         _count: { _all: true },
       }),
       db.importRow.groupBy({
-        by: ['parsedDirection'],
+        by: ['parsedDirection', 'parsedCategoryId'],
         where: { ...base, rowStatus: { in: [...TO_ADD] } },
         _sum: { parsedAmountMinor: true },
         _count: { _all: true },
@@ -91,11 +92,22 @@ export class ImportsCommitService {
     ]);
     const n = (s: string) =>
       byStatus.find((x) => x.rowStatus === s)?._count._all ?? 0;
-    const sum = (d: 'INCOME' | 'EXPENSE') =>
-      Number(
-        byDirection.find((x) => x.parsedDirection === d)?._sum
-          .parsedAmountMinor ?? 0n,
-      );
+    // Money in and out follow the category type, as everywhere else (Story 10.2).
+    const typeOf = new Map(cats.map((c) => [c.id, c.type]));
+    const flows = summariseFlows(
+      byDirection.flatMap((x) =>
+        x.parsedDirection
+          ? [
+              {
+                direction: x.parsedDirection,
+                categoryId: x.parsedCategoryId,
+                amountMinor: Number(x._sum.parsedAmountMinor ?? 0n),
+              },
+            ]
+          : [],
+      ),
+      (id) => typeOf.get(id),
+    );
     return {
       total: byStatus.reduce((a, x) => a + x._count._all, 0),
       toImport: n('READY') + n('CONFIRMED_NOT_DUPLICATE'),
@@ -103,8 +115,8 @@ export class ImportsCommitService {
       excluded: n('EXCLUDED'),
       needsAttention: n('NEEDS_ATTENTION') + n('UNUSABLE'),
       uncategorised,
-      moneyInMinor: sum('INCOME'),
-      moneyOutMinor: sum('EXPENSE'),
+      moneyInMinor: flows.incomeMinor,
+      moneyOutMinor: flows.spendingMinor,
       dateFrom: range._min.parsedDate
         ? fromDateOnly(range._min.parsedDate)
         : null,
@@ -260,7 +272,7 @@ export class ImportsCommitService {
       if (err instanceof HttpException) throw err;
       // Nothing is kept from a failed commit, and nothing internal is shown.
       this.log.error(`Commit of import ${id} was rolled back`, err);
-      throw new InternalServerErrorException(
+      throw new UserFacingException(
         'Nothing was added because the import could not be completed. Your entries are unchanged, so you can try again.',
       );
     }
@@ -360,7 +372,7 @@ export class ImportsCommitService {
     } catch (err) {
       if (err instanceof HttpException) throw err;
       this.log.error(`Reversal of import ${id} was rolled back`, err);
-      throw new InternalServerErrorException(
+      throw new UserFacingException(
         'Nothing was removed because the import could not be completed. Your entries are unchanged, so you can try again.',
       );
     }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { KIND_COPY, KIND_ORDER } from './categoryCopy';
 import { ApiError } from '../api/client';
 import {
   createCategory,
@@ -259,11 +260,13 @@ function CategoryRow({
 
 function CategoryGroup({
   title,
+  blurb,
   items,
   onRenamed,
   onDelete,
 }: {
   title: string;
+  blurb: string;
   items: Category[];
   onRenamed: () => void;
   onDelete: (c: Category) => void;
@@ -271,6 +274,9 @@ function CategoryGroup({
   return (
     <>
       <h2>{title}</h2>
+      <p className="muted" style={{ margin: '0 0 8px', lineHeight: 1.5 }}>
+        {blurb}
+      </p>
       <div className="card" style={{ padding: '6px 16px' }}>
         {items.length === 0 ? (
           <p className="muted" style={{ padding: '8px 0' }}>
@@ -360,8 +366,6 @@ export function CategoriesPage() {
     }
   }
 
-  const spending = items.filter((c) => c.type === 'EXPENSE');
-  const income = items.filter((c) => c.type === 'INCOME');
 
   return (
     <div className="page-pad">
@@ -377,7 +381,7 @@ export function CategoriesPage() {
         <h1>Categories</h1>
       </div>
       <p className="muted" style={{ margin: '12px 0', lineHeight: 1.5 }}>
-        Your own names. Changes apply to past entries too. A category cannot switch between spending and income. To
+        Your own names. Changes apply to past entries too. A category cannot switch to another kind. To
         change it, delete it and create a new one.
       </p>
 
@@ -404,8 +408,16 @@ export function CategoriesPage() {
               {countLabel(uncategorised)} {uncategorised === 1 ? 'has' : 'have'} no category.
             </p>
           )}
-          <CategoryGroup title="Spending" items={spending} onRenamed={refetch} onDelete={setDeleting} />
-          <CategoryGroup title="Income" items={income} onRenamed={refetch} onDelete={setDeleting} />
+          {KIND_ORDER.map((kind) => (
+            <CategoryGroup
+              key={kind}
+              title={KIND_COPY[kind].title}
+              blurb={KIND_COPY[kind].blurb}
+              items={items.filter((c) => c.type === kind)}
+              onRenamed={refetch}
+              onDelete={setDeleting}
+            />
+          ))}
         </>
       )}
 
@@ -429,13 +441,15 @@ export function CategoriesPage() {
       <h2>New category</h2>
       <form className="card field" onSubmit={handleAdd}>
         <div className="seg-toggle" role="group" aria-label="Type">
-          <button type="button" aria-pressed={newType === 'EXPENSE'} onClick={() => setNewType('EXPENSE')}>
-            Spending
-          </button>
-          <button type="button" aria-pressed={newType === 'INCOME'} onClick={() => setNewType('INCOME')}>
-            Income
-          </button>
+          {KIND_ORDER.map((kind) => (
+            <button key={kind} type="button" aria-pressed={newType === kind} onClick={() => setNewType(kind)}>
+              {KIND_COPY[kind].title}
+            </button>
+          ))}
         </div>
+        <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>
+          {KIND_COPY[newType].blurb}
+        </p>
         <label htmlFor="new-category-name">Name</label>
         <input
           id="new-category-name"

@@ -11,7 +11,7 @@ import { formatRupees } from '../money';
 import { ComparisonCard } from '../understanding/ComparisonCard';
 import { HelpButton } from '../understanding/ExplainDialog';
 import { ObservationsSection } from '../understanding/ObservationsSection';
-import { COPY, emptyPeriodBody, emptyPeriodTitle } from '../understanding/copy';
+import { COPY, emptyPeriodBody, emptyPeriodTitle, transferLine } from '../understanding/copy';
 
 const LENS_KEY = 'finpilot.dashboard.lens';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -361,6 +361,32 @@ export function DashboardPage() {
                       <p className="muted dash-note">
                         In minus Out, across {data.totals.count === 1 ? '1 entry' : `${data.totals.count} entries`}.
                       </p>
+                      {data.totals.investingCount > 0 && (
+                        <ul className="dash-used" aria-label="How the Difference was used">
+                          <li>
+                            <span>
+                              {data.totals.investedNetMinor < 0 ? COPY.takenOutOfInvesting : COPY.putIntoInvesting}
+                            </span>
+                            <span className="num">{formatRupees(Math.abs(data.totals.investedNetMinor))}</span>
+                            <HelpButton contentKey="concept.investing" label={COPY.helpInvesting} />
+                          </li>
+                          <li>
+                            <span>{COPY.keptAsCash}</span>
+                            <span className="num">
+                              {data.totals.keptAsCashMinor < 0
+                                ? `−${formatRupees(-data.totals.keptAsCashMinor)}`
+                                : formatRupees(data.totals.keptAsCashMinor)}
+                            </span>
+                            <HelpButton contentKey="concept.investing" label={COPY.helpInvesting} />
+                          </li>
+                        </ul>
+                      )}
+                      {data.totals.movedBetweenAccountsMinor > 0 && (
+                        <p className="muted dash-note">
+                          {transferLine(formatRupees(data.totals.movedBetweenAccountsMinor))}{' '}
+                          <HelpButton contentKey="concept.transfers" label={COPY.helpTransfers} />
+                        </p>
+                      )}
                     </section>
 
                     <ObservationsSection period={period} anchor={anchor} refreshKey={entryVersion} />
