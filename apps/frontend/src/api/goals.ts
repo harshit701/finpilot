@@ -12,7 +12,12 @@ export interface BasisMonth {
   expenseCount: number;
 }
 
-export type IncompleteReason = 'NO_INCOME_IN_MONTH' | 'NO_SPENDING_IN_MONTH' | 'HISTORY_STARTS_MID_MONTH';
+export type IncompleteReason =
+  | 'NO_INCOME_IN_MONTH'
+  | 'NO_SPENDING_IN_MONTH'
+  | 'HISTORY_STARTS_MID_MONTH'
+  | 'SPENDING_LOW_AGAINST_INCOME'
+  | 'LOGGING_GAP';
 
 export interface Basis {
   /** Oldest first. */

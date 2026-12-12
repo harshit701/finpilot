@@ -187,7 +187,7 @@ describeDb('Goals and observability (e2e, real test database)', () => {
           note: 'x'.repeat(201),
         })
         .expect(400);
-      const text = JSON.stringify(res.body.message);
+      const text = JSON.stringify(res.body.error);
       expect(text).toMatch(/name/);
       expect(text).toMatch(/targetAmountMinor/);
       expect(text).toMatch(/savedAmountMinor/);
@@ -223,7 +223,7 @@ describeDb('Goals and observability (e2e, real test database)', () => {
           .set(auth)
           .send({ name: 'a', targetAmountMinor: 100, targetDate: d })
           .expect(400);
-        expect(JSON.stringify(res.body.message)).toMatch(/targetDate/);
+        expect(JSON.stringify(res.body.error)).toMatch(/targetDate/);
       }
       await http()
         .post('/api/v1/goals')

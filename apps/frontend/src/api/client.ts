@@ -22,22 +22,18 @@ interface RequestOptions extends RequestInit {
   skipRefresh?: boolean;
 }
 
-/**
- * Reads the documented `{ error: { code, message, fields } }` envelope, and
- * falls back to Nest's default `{ message }` shape until the backend emits
- * the envelope everywhere (Story 9.2).
- */
+/** Reads the one error shape every endpoint returns: `{ error: { code, message, fields? } }` (Story 9.2). */
 async function parseError(res: Response): Promise<ApiError> {
   try {
     const body = (await res.json()) as {
       error?: { code?: string; message?: string; fields?: Record<string, string> };
-      message?: string | string[];
     };
     if (body.error?.message) {
-      return new ApiError(res.status, body.error.message, body.error.code, body.error.fields);
+      const { code, fields } = body.error;
+      // Screens that show one line keep the specific reasons, as they did before.
+      const detail = fields ? Object.values(fields).join(' ') : '';
+      return new ApiError(res.status, detail || body.error.message, code, fields);
     }
-    if (Array.isArray(body.message)) return new ApiError(res.status, body.message.join(', '));
-    if (typeof body.message === 'string') return new ApiError(res.status, body.message);
   } catch {
     // response body wasn't JSON; fall through to the generic message
   }

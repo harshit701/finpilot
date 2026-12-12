@@ -1,17 +1,24 @@
-import { ArgumentsHost, Catch, HttpException, Logger } from '@nestjs/common';
-import { BaseExceptionFilter } from '@nestjs/core';
-import type { Request } from 'express';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Logger,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { buildErrorEnvelope } from '../common/error-envelope';
 import { frames } from './redact';
 
 /**
- * Captures what an unhandled error needs to be diagnosed (where it happened,
- * what kind of error it was, which request) and leaves the response exactly
- * as Nest would have produced it: a generic 500 with no detail. The error's
- * own message is deliberately not logged, since a database error can quote
- * the row that caused it.
+ * The one place an error becomes a response (Story 9.2): every failure leaves
+ * as `{ error: { code, message, fields? } }`. An unexpected one is also logged
+ * with what it needs to be diagnosed (where it happened, what kind of error,
+ * which request), while the response stays a generic 500 with no detail. The
+ * error's own message is deliberately not logged, since a database error can
+ * quote the row that caused it.
  */
 @Catch()
-export class UnhandledErrorFilter extends BaseExceptionFilter {
+export class UnhandledErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger('unhandled');
 
   catch(exception: unknown, host: ArgumentsHost) {
@@ -34,6 +41,7 @@ export class UnhandledErrorFilter extends BaseExceptionFilter {
         stack: frames(err?.stack),
       });
     }
-    super.catch(exception, host);
+    const { status, body } = buildErrorEnvelope(exception);
+    host.switchToHttp().getResponse<Response>().status(status).json(body);
   }
 }

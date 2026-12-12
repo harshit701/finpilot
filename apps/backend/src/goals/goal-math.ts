@@ -42,7 +42,13 @@ export interface BasisMonth {
 }
 
 export type IncompleteReason =
-  'NO_INCOME_IN_MONTH' | 'NO_SPENDING_IN_MONTH' | 'HISTORY_STARTS_MID_MONTH';
+  | 'NO_INCOME_IN_MONTH'
+  | 'NO_SPENDING_IN_MONTH'
+  | 'HISTORY_STARTS_MID_MONTH'
+  /** From the dashboard completeness signal (Story 6.5): spending is far below stated income. */
+  | 'SPENDING_LOW_AGAINST_INCOME'
+  /** From the dashboard completeness signal (Story 6.5): a long stretch with no entries. */
+  | 'LOGGING_GAP';
 
 export interface Basis {
   /** Chronological, oldest first. Only months with history behind them. */
@@ -141,11 +147,33 @@ export function addMonths(date: string, n: number): string {
   return `${String(y).padStart(4, '0')}-${String(m + 1).padStart(2, '0')}`;
 }
 
+/**
+ * What the Story 6.5 completeness signal found across the months a goal is
+ * estimated from. Only a raised signal counts: "no signal" is not a claim
+ * that the data is complete, so it adds nothing here either way.
+ */
+export function completenessSignals(
+  states: { status: string; reasons: { code: string }[] }[],
+): IncompleteReason[] {
+  const out = new Set<IncompleteReason>();
+  for (const state of states) {
+    if (state.status !== 'may_be_incomplete') continue;
+    for (const r of state.reasons) {
+      if (r.code === 'spending_low_against_income') {
+        out.add('SPENDING_LOW_AGAINST_INCOME');
+      }
+      if (r.code === 'logging_gap') out.add('LOGGING_GAP');
+    }
+  }
+  return [...out];
+}
+
 export function buildBasis(
   months: BasisMonth[],
   earliestDate: string | null,
+  signals: IncompleteReason[] = [],
 ): Basis {
-  const reasons = new Set<IncompleteReason>();
+  const reasons = new Set<IncompleteReason>(signals);
   for (const m of months) {
     if (m.incomeCount === 0) reasons.add('NO_INCOME_IN_MONTH');
     if (m.expenseCount === 0) reasons.add('NO_SPENDING_IN_MONTH');
