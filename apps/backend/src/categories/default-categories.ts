@@ -8,8 +8,8 @@ export interface DefaultCategory {
 }
 
 /**
- * The starting set: 16 spending and 3 income categories, from the design.
- * Names describe, they never evaluate (scope principle 2).
+ * The starting set: 16 spending, 3 income, 1 investing and 1 transfer
+ * category. Names describe, they never evaluate (scope principle 2).
  */
 export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { key: 'food_dining', name: 'Food & dining', type: 'EXPENSE', icon: '🍽️' },
@@ -51,6 +51,8 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { key: 'salary', name: 'Salary', type: 'INCOME', icon: '💼' },
   { key: 'business', name: 'Business', type: 'INCOME', icon: '🧾' },
   { key: 'other_income', name: 'Other income', type: 'INCOME', icon: '➕' },
+  { key: 'investments', name: 'Investments', type: 'INVESTING', icon: '📈' },
+  { key: 'transfers', name: 'Transfers', type: 'TRANSFER', icon: '🔀' },
 ];
 
 /** Normalised form used for per-user, per-type uniqueness. */

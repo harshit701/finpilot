@@ -101,6 +101,8 @@ model Session {
 enum CategoryType {
   EXPENSE
   INCOME
+  INVESTING
+  TRANSFER
 }
 
 /// Per-user rows (not a shared table). Type is immutable after creation.

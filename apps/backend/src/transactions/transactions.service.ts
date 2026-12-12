@@ -10,6 +10,10 @@ import type { Transaction } from '../generated/prisma/client';
 import { fromDateOnly, toDateOnly, todayInIST } from '../common/calendar';
 import { liveScope } from './scope';
 import {
+  categoryAcceptsDirection,
+  typesFor,
+} from '../categories/category-rules';
+import {
   CreateTransactionDto,
   ListTransactionsQueryDto,
   TransactionSort,
@@ -89,7 +93,7 @@ export class TransactionsService {
       where: { id: categoryId, userId },
     });
     if (!category) throw new NotFoundException('Category not found.');
-    if (category.type !== direction) {
+    if (!categoryAcceptsDirection(category.type, direction)) {
       throw new BadRequestException(
         direction === 'EXPENSE'
           ? 'categoryId: that is an income category, so it cannot be used on a spending entry'
@@ -314,23 +318,20 @@ export class TransactionsService {
   async suggestions(userId: string, direction: 'EXPENSE' | 'INCOME') {
     const since = new Date(Date.now() - SUGGESTION_WINDOW_DAYS * 86_400_000);
 
-    const [categories, usage] = await Promise.all([
-      this.prisma.category.findMany({
-        where: { userId, type: direction },
-        orderBy: { createdAt: 'asc' },
-      }),
-      this.prisma.transaction.groupBy({
-        by: ['categoryId'],
-        where: {
-          ...this.scope(userId),
-          direction,
-          categoryId: { not: null },
-          createdAt: { gte: since },
-        },
-        _count: { _all: true },
-        _max: { createdAt: true },
-      }),
-    ]);
+    const categories = await this.prisma.category.findMany({
+      where: { userId, type: { in: typesFor(direction) } },
+      orderBy: { createdAt: 'asc' },
+    });
+    const usage = await this.prisma.transaction.groupBy({
+      by: ['categoryId'],
+      where: {
+        ...this.scope(userId),
+        categoryId: { in: categories.map((c) => c.id) },
+        createdAt: { gte: since },
+      },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
 
     const stats = new Map(
       usage.map((u) => [

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { listCategories, type Category, type CategoryType } from '../api/categories';
+import { listCategories, type Category, type Direction } from '../api/categories';
 import {
   listTransactions,
   restoreTransaction,
@@ -31,7 +31,7 @@ const SORTS: { value: TransactionSort; label: string }[] = [
 interface Query {
   from: string;
   to: string;
-  direction: CategoryType | '';
+  direction: Direction | '';
   /** A category id, "none" for uncategorised, or '' for any. */
   category: string;
   minText: string;
@@ -61,7 +61,7 @@ function readQuery(params: URLSearchParams): Query {
   const from = dateParam('from');
   const to = dateParam('to');
   const dir = (params.get('direction') ?? '').toUpperCase();
-  const direction: CategoryType | '' = dir === 'EXPENSE' || dir === 'INCOME' ? dir : '';
+  const direction: Direction | '' = dir === 'EXPENSE' || dir === 'INCOME' ? dir : '';
   const category = params.get('category') ?? '';
   const minText = (params.get('min') ?? '').trim();
   const maxText = (params.get('max') ?? '').trim();
