@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { liveScope } from '../transactions/scope';
+import { flowOf, summariseFlows, type Flow } from '../transactions/totals';
 import {
   addDays,
   daysBetweenInclusive,
@@ -11,6 +12,7 @@ import {
   todayInIST,
   type Period,
 } from '../common/calendar';
+import type { CategoryType } from '../generated/prisma/client';
 import { allocateShares } from '../common/money';
 import { entriesText } from '../common/format';
 import { windowText } from '../understanding/observations/rules/util';
@@ -77,9 +79,15 @@ export class DashboardService {
       : null;
 
     const byId = new Map(categories.map((c) => [c.id, c]));
-    const build = (direction: 'EXPENSE' | 'INCOME'): BreakdownEntry[] => {
+    const typeOf = (id: string) => byId.get(id)?.type;
+    // Spending and income by category; investing and transfers sit outside both.
+    const build = (flow: 'spending' | 'income'): BreakdownEntry[] => {
       const rows = groups
-        .filter((g) => g.direction === direction)
+        .filter(
+          (g) =>
+            flowOf(g.direction, g.categoryId ? typeOf(g.categoryId) : null) ===
+            flow,
+        )
         .map((g) => {
           const category = g.categoryId ? byId.get(g.categoryId) : undefined;
           return {
@@ -101,13 +109,21 @@ export class DashboardService {
       return rows.map((r, i) => ({ ...r, sharePercent: shares[i] }));
     };
 
-    const expense = build('EXPENSE');
-    const income = build('INCOME');
+    const expense = build('spending');
+    const income = build('income');
     const sum = (entries: BreakdownEntry[]) =>
       entries.reduce((a, e) => a + e.amountMinor, 0);
     const count = groups.reduce((a, g) => a + g._count._all, 0);
     const incomeMinor = sum(income);
     const expenseMinor = sum(expense);
+    const flows = summariseFlows(
+      groups.map((g) => ({
+        direction: g.direction,
+        categoryId: g.categoryId,
+        amountMinor: Number(g._sum.amountMinor ?? 0n),
+      })),
+      typeOf,
+    );
 
     const comparison = await this.compare({
       userId,
@@ -144,6 +160,10 @@ export class DashboardService {
         expenseMinor,
         // Plain signed difference; the sign is information, not a verdict.
         surplusMinor: incomeMinor - expenseMinor,
+        // Story 10.2: how the difference was used. Transfers are in none of these.
+        investedNetMinor: flows.investedNetMinor,
+        keptAsCashMinor: flows.keptAsCashMinor,
+        movedBetweenAccountsMinor: flows.transferMinor,
         count,
       },
       breakdown: { expense, income },
@@ -174,7 +194,10 @@ export class DashboardService {
     totals: { incomeMinor: number; expenseMinor: number; count: number };
     expense: BreakdownEntry[];
     income: BreakdownEntry[];
-    byId: Map<string, { name: string; colour: string | null }>;
+    byId: Map<
+      string,
+      { name: string; colour: string | null; type: CategoryType }
+    >;
   }) {
     const { userId, period, range, inProgress, earliestDate } = input;
     const prevFull = periodRange(
@@ -251,16 +274,21 @@ export class DashboardService {
       };
     }
 
-    const sumOf = (d: 'EXPENSE' | 'INCOME') =>
+    const flowOfGroup = (g: (typeof groups)[number]): Flow =>
+      flowOf(
+        g.direction,
+        g.categoryId ? input.byId.get(g.categoryId)?.type : null,
+      );
+    const sumOf = (flow: 'spending' | 'income') =>
       groups
-        .filter((g) => g.direction === d)
+        .filter((g) => flowOfGroup(g) === flow)
         .reduce((a, g) => a + Number(g._sum.amountMinor ?? 0n), 0);
-    const prevIncome = sumOf('INCOME');
-    const prevExpense = sumOf('EXPENSE');
+    const prevIncome = sumOf('income');
+    const prevExpense = sumOf('spending');
 
-    const previousFigures = (d: 'EXPENSE' | 'INCOME'): CategoryFigure[] =>
+    const previousFigures = (flow: 'spending' | 'income'): CategoryFigure[] =>
       groups
-        .filter((g) => g.direction === d)
+        .filter((g) => flowOfGroup(g) === flow)
         .map((g) => {
           const c = g.categoryId ? input.byId.get(g.categoryId) : undefined;
           return {
@@ -287,11 +315,11 @@ export class DashboardService {
     );
     const catExpense = compareCategories(
       currentFigures(input.expense),
-      previousFigures('EXPENSE'),
+      previousFigures('spending'),
     );
     const catIncome = compareCategories(
       currentFigures(input.income),
-      previousFigures('INCOME'),
+      previousFigures('income'),
     );
 
     // Every sentence comes from the content store, in one query.

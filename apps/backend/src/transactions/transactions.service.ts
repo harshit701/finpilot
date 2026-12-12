@@ -9,6 +9,7 @@ import { Prisma } from '../generated/prisma/client';
 import type { Transaction } from '../generated/prisma/client';
 import { fromDateOnly, toDateOnly, todayInIST } from '../common/calendar';
 import { liveScope } from './scope';
+import { summariseFlows } from './totals';
 import {
   categoryAcceptsDirection,
   typesFor,
@@ -221,24 +222,42 @@ export class TransactionsService {
         take: pageSize,
       }),
       this.prisma.transaction.groupBy({
-        by: ['direction'],
+        by: ['direction', 'categoryId'],
         where,
         _sum: { amountMinor: true },
       }),
     ]);
 
-    const sumOf = (direction: 'EXPENSE' | 'INCOME') =>
-      Number(
-        sums.find((g) => g.direction === direction)?._sum.amountMinor ?? 0n,
-      );
+    const ids = [...new Set(sums.flatMap((g) => (g.categoryId ? [g.categoryId] : [])))];
+    const types = new Map(
+      (
+        await this.prisma.category.findMany({
+          where: { userId, id: { in: ids } },
+          select: { id: true, type: true },
+        })
+      ).map((c) => [c.id, c.type]),
+    );
+    const flows = summariseFlows(
+      sums.map((g) => ({
+        direction: g.direction,
+        categoryId: g.categoryId,
+        amountMinor: Number(g._sum.amountMinor ?? 0n),
+      })),
+      (id) => types.get(id),
+    );
 
     return {
       items: rows.map((r) => this.view(r)),
       page,
       pageSize,
       total,
-      // Both directions, never netted by sign: the caller decides what to show.
-      sum: { incomeMinor: sumOf('INCOME'), expenseMinor: sumOf('EXPENSE') },
+      // Money in and money spent are never netted by sign; investing sits
+      // outside both and transfers are in none of them (Story 10.2).
+      sum: {
+        incomeMinor: flows.incomeMinor,
+        expenseMinor: flows.spendingMinor,
+        investedNetMinor: flows.investedNetMinor,
+      },
     };
   }
 
