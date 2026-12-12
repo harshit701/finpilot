@@ -8,6 +8,7 @@ import { setSession } from '../auth/session';
 import { paiseToRupees, rupeesToPaise } from '../money';
 import type { AuthenticatedUser, IncomeRegularity } from '../types/auth';
 import { Select } from '../components/Select';
+import { COPY as PRIVACY_COPY } from '../privacy/copy';
 
 function ProfileForm({
   user,
@@ -220,6 +221,12 @@ export function SettingsPage() {
           <Link to="/settings/categories">Categories</Link>
           <p className="muted" style={{ marginTop: 4 }}>
             Rename, add or remove the categories your entries use.
+          </p>
+        </div>
+        <div className="card">
+          <Link to="/settings/privacy">{PRIVACY_COPY.settingsTitle}</Link>
+          <p className="muted" style={{ marginTop: 4 }}>
+            {PRIVACY_COPY.settingsBlurb}
           </p>
         </div>
         <div className="card">
