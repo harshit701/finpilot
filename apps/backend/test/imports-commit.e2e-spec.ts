@@ -182,7 +182,7 @@ describeDb(
         expect(JSON.stringify(res.body)).not.toMatch(
           /unique|constraint|prisma|stack|P2002/i,
         );
-        expect(res.body.message).toMatch(/Nothing was added/);
+        expect(res.body.error.message).toMatch(/Nothing was added/);
         expect(await live(u)).toBe(1);
         const after = await http()
           .get(`/api/v1/imports/${id}`)
@@ -209,7 +209,7 @@ describeDb(
         expect([a.status, b.status].sort()).toEqual([200, 409]);
         expect(await live(u)).toBe(2);
         const third = await commit(u, id).expect(409);
-        expect(third.body.message).toMatch(/already been added/);
+        expect(third.body.error.message).toMatch(/already been added/);
         expect(await live(u)).toBe(2);
       });
 
@@ -404,7 +404,7 @@ describeDb(
           .set(u.auth)
           .send({})
           .expect(409);
-        expect(refused.body.message).toMatch(/edited since the import/);
+        expect(refused.body.error.message).toMatch(/edited since the import/);
         // The refusal rolled back completely: still committed, nothing removed.
         expect(
           (await http().get(`/api/v1/imports/${id}`).set(u.auth)).body.status,

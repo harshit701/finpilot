@@ -79,15 +79,15 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
       const renamed = await ctx
         .upload(u, buildXlsx([{ name: 'S', rows: [['a', 'b']] }]), 'a.csv')
         .expect(400);
-      expect(renamed.body.message).toMatch(/do not match its name/);
+      expect(renamed.body.error.message).toMatch(/do not match its name/);
 
       const empty = await ctx.upload(u, Buffer.alloc(0), 'a.csv').expect(400);
-      expect(empty.body.message).toMatch(/empty/i);
+      expect(empty.body.error.message).toMatch(/empty/i);
 
       const corrupt = await ctx
         .upload(u, Buffer.from('PK\x03\x04 broken'), 'a.xlsx')
         .expect(400);
-      expect(corrupt.body.message).toMatch(/could not be read/i);
+      expect(corrupt.body.error.message).toMatch(/could not be read/i);
       expect(JSON.stringify(corrupt.body)).not.toMatch(/stack|zlib|saxes/i);
 
       expect(await txnCount(u.userId)).toBe(0);
@@ -96,14 +96,14 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
     it('reports a password-protected workbook plainly', async () => {
       const u = await ctx.newUser();
       const res = await ctx.upload(u, oleContainer(), 'a.xlsx').expect(400);
-      expect(res.body.message).toMatch(/password/i);
+      expect(res.body.error.message).toMatch(/password/i);
     });
 
     it('rejects an oversized file with the stated limit (413)', async () => {
       const u = await ctx.newUser();
       const big = Buffer.alloc(5 * 1024 * 1024 + 10, 65);
       const res = await ctx.upload(u, big, 'a.csv').expect(413);
-      expect(res.body.message).toMatch(/5 MB limit/);
+      expect(res.body.error.message).toMatch(/5 MB limit/);
     });
 
     it('stops a compression bomb without exhausting memory', async () => {
@@ -132,7 +132,7 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
       const res = await ctx
         .upload(u, Buffer.from('just some words\nand more words\n'), 'a.csv')
         .expect(400);
-      expect(res.body.message).toMatch(/Only one column/);
+      expect(res.body.error.message).toMatch(/Only one column/);
     });
 
     it('requires a file', async () => {
@@ -155,7 +155,7 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
       const res = await ctx
         .upload(u, fixture('semicolon-signed.csv'), 'f11.csv')
         .expect(409);
-      expect(res.body.message).toMatch(/not finished/);
+      expect(res.body.error.message).toMatch(/not finished/);
     });
 
     it('lets an unfinished import be discarded, with its staged rows', async () => {
@@ -279,7 +279,7 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
         .set(u.auth)
         .send({ mapping: { ...goodMapping, date: null, dateFormat: null } })
         .expect(400);
-      const text = JSON.stringify(res.body.message);
+      const text = JSON.stringify(res.body.error);
       expect(text).toMatch(/date/i);
       const after = await http()
         .get(`/api/v1/imports/${up.body.id}`)
@@ -298,7 +298,7 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
         .set(u.auth)
         .send({ mapping: { ...goodMapping, credit: 3 } })
         .expect(400);
-      expect(JSON.stringify(res.body.message)).toMatch(/one role/);
+      expect(JSON.stringify(res.body.error)).toMatch(/one role/);
     });
 
     it('rejects malformed mappings through validation', async () => {

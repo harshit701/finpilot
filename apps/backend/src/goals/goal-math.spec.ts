@@ -1,6 +1,7 @@
 import {
   addMonths,
   buildBasis,
+  completenessSignals,
   buildConnection,
   buildProgress,
   buildProjection,
@@ -452,5 +453,42 @@ describe('buildConnection (Story 8.3)', () => {
       spend: ['A', 'B', 'C', 'D'].map((n, i) => spend(n, 600_000 * (i + 1))),
     });
     expect(c!.categories.map((x) => x.name)).toEqual(['D', 'C', 'B']);
+  });
+});
+
+describe('completenessSignals (Story 8.2 reads Story 6.5)', () => {
+  const raised = (codes: string[]) => ({
+    status: 'may_be_incomplete',
+    reasons: codes.map((code) => ({ code })),
+  });
+
+  it('turns a raised signal into reasons the goal can state', () => {
+    expect(
+      completenessSignals([
+        raised(['spending_low_against_income']),
+        raised(['logging_gap', 'spending_low_against_income']),
+      ]).sort(),
+    ).toEqual(['LOGGING_GAP', 'SPENDING_LOW_AGAINST_INCOME']);
+  });
+
+  it('adds nothing when nothing was raised, and does not claim completeness', () => {
+    expect(
+      completenessSignals([
+        { status: 'no_signal', reasons: [] },
+        { status: 'not_assessed', reasons: [] },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('marks the basis as possibly incomplete from a signal alone', () => {
+    const months = [m('2026-09', 100), m('2026-10', 200), m('2026-11', 300)];
+    const clean = buildBasis(months, '2026-09-01');
+    expect(clean.mayBeIncomplete).toBe(false);
+
+    const flagged = buildBasis(months, '2026-09-01', ['LOGGING_GAP']);
+    expect(flagged.mayBeIncomplete).toBe(true);
+    expect(flagged.incompleteReasons).toEqual(['LOGGING_GAP']);
+    // The figures themselves are unchanged: it is disclosed, not adjusted.
+    expect(flagged.typicalMinor).toBe(clean.typicalMinor);
   });
 });

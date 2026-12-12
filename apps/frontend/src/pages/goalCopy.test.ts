@@ -128,7 +128,13 @@ function fixtures(): { goal: Goal; basis: Basis }[] {
       goal: goal({}, proj()),
       basis: basis([2_000_000, 2_100_000, 1_900_000], {
         mayBeIncomplete: true,
-        incompleteReasons: ['NO_INCOME_IN_MONTH', 'NO_SPENDING_IN_MONTH', 'HISTORY_STARTS_MID_MONTH'],
+        incompleteReasons: [
+          'NO_INCOME_IN_MONTH',
+          'NO_SPENDING_IN_MONTH',
+          'HISTORY_STARTS_MID_MONTH',
+          'SPENDING_LOW_AGAINST_INCOME',
+          'LOGGING_GAP',
+        ],
       }),
     },
     {

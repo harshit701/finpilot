@@ -155,6 +155,9 @@ const INCOMPLETE_REASONS: Record<IncompleteReason, string> = {
   NO_INCOME_IN_MONTH: 'At least one of these months has no income recorded.',
   NO_SPENDING_IN_MONTH: 'At least one of these months has no spending recorded.',
   HISTORY_STARTS_MID_MONTH: 'Your earliest entries start partway through the first month.',
+  SPENDING_LOW_AGAINST_INCOME:
+    'In at least one of these months, the spending recorded is much lower than the income you stated.',
+  LOGGING_GAP: 'In at least one of these months, there is a stretch of days with no entries at all.',
 };
 
 export const INCOMPLETE_HEADLINE = 'Some entries may be missing, so this may be built on incomplete data.';

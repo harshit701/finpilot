@@ -168,9 +168,13 @@ export async function uploadImport(file: File, opts: UploadOptions = {}): Promis
     res = await sendOnce(file, getSession().accessToken, opts);
   }
   if (res.status >= 200 && res.status < 300) return res.body as ImportView;
-  const body = res.body as { message?: string | string[] } | null;
-  const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
-  throw new ApiError(res.status, message ?? 'This file could not be uploaded. Try again.');
+  const body = res.body as { error?: { code?: string; message?: string; fields?: Record<string, string> } } | null;
+  throw new ApiError(
+    res.status,
+    body?.error?.message ?? 'This file could not be uploaded. Try again.',
+    body?.error?.code,
+    body?.error?.fields,
+  );
 }
 
 // ---- Review: rows, duplicates, groups (Stories 5.4 to 5.6) ----

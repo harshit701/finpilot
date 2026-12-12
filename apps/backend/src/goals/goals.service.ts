@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CompletenessService } from '../completeness/completeness.service';
 import type { Goal, Prisma } from '../generated/prisma/client';
 import { liveScope } from '../transactions/scope';
 import {
@@ -16,6 +17,7 @@ import {
 import {
   BASIS_MONTHS,
   buildBasis,
+  completenessSignals,
   buildConnection,
   buildProgress,
   buildProjection,
@@ -39,7 +41,10 @@ interface SharedBasis {
 
 @Injectable()
 export class GoalsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly completeness: CompletenessService,
+  ) {}
 
   /** The one place a goal query is scoped: the caller's own goals only. */
   private async owned(userId: string, id: string): Promise<Goal> {
@@ -229,8 +234,14 @@ export class GoalsService {
       ? ranges.filter((r) => r.to >= earliest.slice(0, 7) + '-01')
       : [];
 
-    const [categories, ...perMonth] = await Promise.all([
+    const [categories, states, ...perMonth] = await Promise.all([
       this.prisma.category.findMany({ where: { userId } }),
+      // Story 6.5 read for each month the estimate leans on (Story 8.2).
+      Promise.all(
+        eligible.map((r) =>
+          this.completeness.forPeriod(userId, 'month', r, today),
+        ),
+      ),
       ...eligible.map((r) =>
         this.prisma.transaction.groupBy({
           by: ['direction', 'categoryId'],
@@ -285,7 +296,10 @@ export class GoalsService {
       },
     );
 
-    return { basis: buildBasis(months, earliest), spend };
+    return {
+      basis: buildBasis(months, earliest, completenessSignals(states)),
+      spend,
+    };
   }
 
   private async view(userId: string, row: Goal, shared: SharedBasis) {
