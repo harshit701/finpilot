@@ -4,6 +4,7 @@ import { createCategory, type CategoryType } from '../api/categories';
 import { createTransaction, suggestedCategories, type SuggestedCategory } from '../api/transactions';
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, parseAmount } from '../money';
+import { DatePicker } from '../components/DatePicker';
 
 interface Draft {
   direction: CategoryType;
@@ -321,15 +322,14 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
           {showDate ? (
             <div className="field">
               <label htmlFor="entry-date">Date</label>
-              <input
+              <DatePicker
                 id="entry-date"
-                type="date"
                 max={today}
                 min="2000-01-01"
                 value={date ?? today}
-                onChange={(e) => {
+                onChange={(v) => {
                   touch();
-                  setDate(e.target.value && e.target.value !== today ? e.target.value : null);
+                  setDate(v && v !== today ? v : null);
                 }}
               />
             </div>

@@ -13,6 +13,8 @@ import {
 import { dayLabel } from '../dates';
 import { formatRupees, paiseToRupees } from '../money';
 import { COPY } from './copy';
+import { DatePicker } from '../components/DatePicker';
+import { Select } from '../components/Select';
 
 interface Props {
   importId: string;
@@ -82,14 +84,7 @@ function RowEditor({
       <div className="imp-edit-grid">
         <div className="imp-field">
           <label htmlFor={`${id}-date`}>{COPY.editDate}</label>
-          <input
-            id={`${id}-date`}
-            className="imp-select"
-            type="date"
-            value={date}
-            max={today()}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          <DatePicker id={`${id}-date`} value={date} max={today()} onChange={setDate} />
         </div>
         <div className="imp-field">
           <label htmlFor={`${id}-amount`}>{COPY.editAmount}</label>
@@ -103,15 +98,15 @@ function RowEditor({
         </div>
         <div className="imp-field">
           <label htmlFor={`${id}-dir`}>{COPY.editDirection}</label>
-          <select
+          <Select
             id={`${id}-dir`}
-            className="imp-select"
             value={direction}
-            onChange={(e) => setDirection(e.target.value as 'EXPENSE' | 'INCOME')}
-          >
-            <option value="EXPENSE">{COPY.editMoneyOut}</option>
-            <option value="INCOME">{COPY.editMoneyIn}</option>
-          </select>
+            onChange={(v) => setDirection(v as 'EXPENSE' | 'INCOME')}
+            options={[
+              { value: 'EXPENSE', label: COPY.editMoneyOut },
+              { value: 'INCOME', label: COPY.editMoneyIn },
+            ]}
+          />
         </div>
         <div className="imp-field imp-wide">
           <label htmlFor={`${id}-desc`}>{COPY.editDescription}</label>
@@ -234,21 +229,19 @@ export function RowsPanel({ importId, view, categories, onCounts, onMessage }: P
             <label htmlFor="dup-from" className="muted">
               {COPY.dupRangeLabel}
             </label>
-            <input
+            <DatePicker
               id="dup-from"
-              type="date"
-              className="imp-select"
+              clearable
               value={range.from}
-              onChange={(e) => setRange({ ...range, from: e.target.value })}
+              onChange={(v) => setRange({ ...range, from: v })}
             />
             <span className="muted">{COPY.dupRangeAnd}</span>
-            <input
+            <DatePicker
               id="dup-to"
-              aria-label={COPY.dupRangeAnd}
-              type="date"
-              className="imp-select"
+              ariaLabel={COPY.dupRangeAnd}
+              clearable
               value={range.to}
-              onChange={(e) => setRange({ ...range, to: e.target.value })}
+              onChange={(v) => setRange({ ...range, to: v })}
             />
           </div>
           <div className="imp-actions">

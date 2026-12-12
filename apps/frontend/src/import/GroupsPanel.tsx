@@ -10,6 +10,7 @@ import {
 } from '../api/imports';
 import { formatRupees } from '../money';
 import { COPY } from './copy';
+import { Select } from '../components/Select';
 
 interface Props {
   importId: string;
@@ -52,19 +53,15 @@ function GroupCard({
           </button>
         </div>
       )}
-      <select
-        className="imp-select"
-        aria-label={COPY.catSelectLabel(label)}
+      <Select
+        ariaLabel={COPY.catSelectLabel(label)}
         value={choice}
-        onChange={(e) => setChoice(e.target.value)}
-      >
-        <option value="">{group.state === 'mixed' ? COPY.catMixed : COPY.catNone}</option>
-        {options.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+        onChange={setChoice}
+        options={[
+          { value: '', label: group.state === 'mixed' ? COPY.catMixed : COPY.catNone },
+          ...options.map((c) => ({ value: c.id, label: c.name })),
+        ]}
+      />
       <button
         type="button"
         className="imp-btn imp-apply"
@@ -198,15 +195,15 @@ export function GroupsPanel({ importId, categories, onCategoryAdded, onMessage }
           </div>
           <div className="imp-field">
             <label htmlFor="new-cat-type">{COPY.catNewKind}</label>
-            <select
+            <Select
               id="new-cat-type"
-              className="imp-select"
               value={newType}
-              onChange={(e) => setNewType(e.target.value as CategoryType)}
-            >
-              <option value="EXPENSE">{COPY.catNewSpend}</option>
-              <option value="INCOME">{COPY.catNewIncome}</option>
-            </select>
+              onChange={(v) => setNewType(v as CategoryType)}
+              options={[
+                { value: 'EXPENSE', label: COPY.catNewSpend },
+                { value: 'INCOME', label: COPY.catNewIncome },
+              ]}
+            />
           </div>
         </div>
         <div className="imp-actions">

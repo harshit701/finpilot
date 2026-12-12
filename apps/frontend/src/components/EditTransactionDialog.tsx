@@ -4,6 +4,8 @@ import type { Category } from '../api/categories';
 import { deleteTransaction, updateTransaction, type Transaction, type TransactionPatch } from '../api/transactions';
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, paiseToRupees, parseAmount } from '../money';
+import { DatePicker } from './DatePicker';
+import { Select } from './Select';
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]';
 
@@ -199,24 +201,15 @@ export function EditTransactionDialog({
             )}
 
             <label htmlFor="edit-date">Date</label>
-            <input
-              id="edit-date"
-              type="date"
-              min="2000-01-01"
-              max={today}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <DatePicker id="edit-date" min="2000-01-01" max={today} value={date} onChange={setDate} />
 
             <label htmlFor="edit-category">Category</label>
-            <select id="edit-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Uncategorised</option>
-              {options.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="edit-category"
+              value={categoryId}
+              onChange={setCategoryId}
+              options={[{ value: '', label: 'Uncategorised' }, ...options.map((c) => ({ value: c.id, label: c.name }))]}
+            />
 
             <label htmlFor="edit-note">
               Note <span className="muted">(optional)</span>

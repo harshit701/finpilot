@@ -10,6 +10,7 @@ import {
   type Category,
   type CategoryType,
 } from '../api/categories';
+import { Select } from '../components/Select';
 
 const GENERIC_ERROR = 'Something went wrong. Please try again.';
 
@@ -105,17 +106,12 @@ function DeleteDialog({
               Move them to another category
             </label>
             {choice === 'move' && targets.length > 0 && (
-              <select
-                aria-label="Move entries to"
+              <Select
+                ariaLabel="Move entries to"
                 value={target}
-                onChange={(e) => setTarget(e.target.value)}
-              >
-                {targets.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setTarget}
+                options={targets.map((c) => ({ value: c.id, label: c.name }))}
+              />
             )}
             <label className="choice">
               <input

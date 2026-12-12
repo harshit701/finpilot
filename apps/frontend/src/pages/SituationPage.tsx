@@ -15,6 +15,7 @@ import { ApiError } from '../api/client';
 import { COPY, copyFns } from '../declaration/copy';
 import { useDeclaration } from '../declaration/useDeclaration';
 import { MAX_AMOUNT_MINOR, formatRupees, paiseToRupees, parseAmount, rupeesToPaise } from '../money';
+import { Select } from '../components/Select';
 
 function AgeLine({
   fact,
@@ -179,12 +180,18 @@ function Editor({ initial, onChange }: { initial: Declaration; onChange: (d: Dec
   const coverSelect = (id: string, label: string, key: 'healthCover' | 'termCover') => (
     <>
       <label htmlFor={id}>{label}</label>
-      <select id={id} value={d[key].value ?? ''} disabled={busy} onChange={(e) => setCover(key, e.target.value)}>
-        <option value="">{COPY.situation.notSaid}</option>
-        <option value="YES">{COPY.yes}</option>
-        <option value="NO">{COPY.no}</option>
-        <option value="UNSURE">{COPY.unsure}</option>
-      </select>
+      <Select
+        id={id}
+        value={d[key].value ?? ''}
+        disabled={busy}
+        onChange={(v) => setCover(key, v)}
+        options={[
+          { value: '', label: COPY.situation.notSaid },
+          { value: 'YES', label: COPY.yes },
+          { value: 'NO', label: COPY.no },
+          { value: 'UNSURE', label: COPY.unsure },
+        ]}
+      />
       <AgeLine fact={key} at={d[key].answeredAt} aged={d[key].aged} onConfirm={confirm} />
     </>
   );

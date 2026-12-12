@@ -14,6 +14,8 @@ import { Toast, type ToastData } from '../components/Toast';
 import { dayLabel, formatDay } from '../dates';
 import { useEntry } from '../entry/EntryContext';
 import { formatRupees, parseAmount } from '../money';
+import { DatePicker } from '../components/DatePicker';
+import { Select } from '../components/Select';
 
 const PAGE_SIZE = 30;
 const DEFAULT_SORT: TransactionSort = 'date_desc';
@@ -460,22 +462,22 @@ export function HistoryPage() {
           <div className="filter-pair" role="group" aria-labelledby="filter-dates-label">
             <div>
               <label htmlFor="filter-from">From</label>
-              <input
+              <DatePicker
                 id="filter-from"
-                type="date"
+                clearable
                 value={query.from}
                 max={query.to || undefined}
-                onChange={(e) => update({ from: e.target.value || null })}
+                onChange={(v) => update({ from: v || null })}
               />
             </div>
             <div>
               <label htmlFor="filter-to">To</label>
-              <input
+              <DatePicker
                 id="filter-to"
-                type="date"
+                clearable
                 value={query.to}
                 min={query.from || undefined}
-                onChange={(e) => update({ to: e.target.value || null })}
+                onChange={(v) => update({ to: v || null })}
               />
             </div>
           </div>
@@ -513,33 +515,22 @@ export function HistoryPage() {
 
         <div className="field">
           <label htmlFor="filter-category">Category</label>
-          <select
+          <Select
             id="filter-category"
             value={query.category}
-            onChange={(e) => update({ category: e.target.value || null })}
-          >
-            <option value="">All categories</option>
-            <option value="none">Uncategorised</option>
-            {categoryMissing && <option value={query.category}>Deleted category</option>}
-            <optgroup label="Spending">
-              {categories
+            onChange={(v) => update({ category: v || null })}
+            options={[
+              { value: '', label: 'All categories' },
+              { value: 'none', label: 'Uncategorised' },
+              ...(categoryMissing ? [{ value: query.category, label: 'Deleted category' }] : []),
+              ...categories
                 .filter((c) => c.type === 'EXPENSE')
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </optgroup>
-            <optgroup label="Income">
-              {categories
+                .map((c) => ({ value: c.id, label: c.name, group: 'Spending' })),
+              ...categories
                 .filter((c) => c.type === 'INCOME')
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </optgroup>
-          </select>
+                .map((c) => ({ value: c.id, label: c.name, group: 'Income' })),
+            ]}
+          />
         </div>
 
         <div className="field">
@@ -581,17 +572,12 @@ export function HistoryPage() {
 
         <div className="field">
           <label htmlFor="filter-sort">Order</label>
-          <select
+          <Select
             id="filter-sort"
             value={query.sort}
-            onChange={(e) => update({ sort: e.target.value === DEFAULT_SORT ? null : e.target.value })}
-          >
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => update({ sort: v === DEFAULT_SORT ? null : v })}
+            options={SORTS.map((s) => ({ value: s.value, label: s.label }))}
+          />
         </div>
       </div>
 

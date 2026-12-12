@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { setSession } from '../auth/session';
 import { paiseToRupees, rupeesToPaise } from '../money';
 import type { AuthenticatedUser, IncomeRegularity } from '../types/auth';
+import { Select } from '../components/Select';
 
 function ProfileForm({
   user,
@@ -95,15 +96,16 @@ function ProfileForm({
       <input id="income" inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} />
 
       <label htmlFor="regularity">Is your income regular?</label>
-      <select
+      <Select
         id="regularity"
         value={regularity}
-        onChange={(e) => setRegularity(e.target.value as IncomeRegularity | '')}
-      >
-        <option value="">Not stated</option>
-        <option value="REGULAR">About the same each month</option>
-        <option value="IRREGULAR">It varies</option>
-      </select>
+        onChange={(v) => setRegularity(v as IncomeRegularity | '')}
+        options={[
+          { value: '', label: 'Not stated' },
+          { value: 'REGULAR', label: 'About the same each month' },
+          { value: 'IRREGULAR', label: 'It varies' },
+        ]}
+      />
 
       <label htmlFor="dependants">People who depend on your income</label>
       <input

@@ -16,6 +16,7 @@ import { COPY, GUIDE_QUESTIONS, copyFns } from '../declaration/copy';
 import { useDeclaration } from '../declaration/useDeclaration';
 import { MAX_AMOUNT_MINOR, formatRupees, paiseToRupees, parseAmount, rupeesToPaise } from '../money';
 import type { IncomeRegularity } from '../types/auth';
+import { Select } from '../components/Select';
 
 const COVER_OPTIONS: { value: CoverAnswer; label: string }[] = [
   { value: 'YES', label: COPY.yes },
@@ -209,15 +210,16 @@ export function DeclarationGuidePage() {
             <label htmlFor="g-income">{COPY.guide.amountLabel}</label>
             <input id="g-income" inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} />
             <label htmlFor="g-regularity">{COPY.guide.incomeVaries}</label>
-            <select
+            <Select
               id="g-regularity"
               value={regularity}
-              onChange={(e) => setRegularity(e.target.value as IncomeRegularity | '')}
-            >
-              <option value="">{COPY.guide.incomeNotStated}</option>
-              <option value="REGULAR">{COPY.guide.incomeRegular}</option>
-              <option value="IRREGULAR">{COPY.guide.incomeIrregular}</option>
-            </select>
+              onChange={(v) => setRegularity(v as IncomeRegularity | '')}
+              options={[
+                { value: '', label: COPY.guide.incomeNotStated },
+                { value: 'REGULAR', label: COPY.guide.incomeRegular },
+                { value: 'IRREGULAR', label: COPY.guide.incomeIrregular },
+              ]}
+            />
           </>
         )}
 

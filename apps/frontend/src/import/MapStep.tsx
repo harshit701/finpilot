@@ -13,6 +13,7 @@ import { formatDay } from '../dates';
 import { formatRupees } from '../money';
 import { COPY } from './copy';
 import { DATE_FORMATS, DATE_FORMAT_LABELS, exampleDate } from './format';
+import { Select } from '../components/Select';
 
 interface Props {
   view: ImportView;
@@ -68,20 +69,15 @@ export function MapStep({ view, onConfirmed, onBack }: Props) {
     return (
       <div className="imp-field" key={role}>
         <label htmlFor={id}>{label}</label>
-        <select
+        <Select
           id={id}
-          className="imp-select"
           value={value === null ? '' : String(value)}
-          onChange={(e) => set(role, e.target.value === '' ? null : Number(e.target.value))}
-        >
-          <option value="">{role === 'reference' ? COPY.noColumn : COPY.chooseColumn}</option>
-          {view.headers.map((h, i) => (
-            <option key={i} value={i}>
-              {h}
-              {sampleOf(i)}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => set(role, v === '' ? null : Number(v))}
+          options={[
+            { value: '', label: role === 'reference' ? COPY.noColumn : COPY.chooseColumn },
+            ...view.headers.map((h, i) => ({ value: String(i), label: `${h}${sampleOf(i)}` })),
+          ]}
+        />
         {guessed && <span className={`imp-conf imp-conf-${confidence}`}>{COPY.confidenceNote[confidence]}</span>}
       </div>
     );
@@ -164,37 +160,27 @@ export function MapStep({ view, onConfirmed, onBack }: Props) {
 
         <div className="imp-field">
           <label htmlFor="map-dateformat">{COPY.dateFormatLabel}</label>
-          <select
+          <Select
             id="map-dateformat"
-            className="imp-select"
             value={m.dateFormat ?? ''}
-            onChange={(e) => set('dateFormat', e.target.value === '' ? null : (e.target.value as DateFormat))}
-          >
-            <option value="">{COPY.chooseColumn}</option>
-            {dateOptions.map((f) => (
-              <option key={f} value={f}>
-                {DATE_FORMAT_LABELS[f]}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => set('dateFormat', v === '' ? null : (v as DateFormat))}
+            options={[
+              { value: '', label: COPY.chooseColumn },
+              ...dateOptions.map((f) => ({ value: f, label: DATE_FORMAT_LABELS[f] })),
+            ]}
+          />
         </div>
 
         {columnSelect('description', COPY.roleDescription)}
 
         <div className="imp-field">
           <label htmlFor="map-layout">{COPY.roleAmountLayout}</label>
-          <select
+          <Select
             id="map-layout"
-            className="imp-select"
             value={m.amountMode}
-            onChange={(e) => set('amountMode', e.target.value as AmountMode)}
-          >
-            {LAYOUTS.map((l) => (
-              <option key={l.value} value={l.value}>
-                {l.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => set('amountMode', v as AmountMode)}
+            options={LAYOUTS.map((l) => ({ value: l.value, label: l.label }))}
+          />
         </div>
 
         {m.amountMode === 'split' ? (
@@ -209,15 +195,15 @@ export function MapStep({ view, onConfirmed, onBack }: Props) {
         {m.amountMode === 'signed' && (
           <div className="imp-field">
             <label htmlFor="map-neg">{COPY.negativeMeans}</label>
-            <select
+            <Select
               id="map-neg"
-              className="imp-select"
               value={m.negativeMeans}
-              onChange={(e) => set('negativeMeans', e.target.value as 'out' | 'in')}
-            >
-              <option value="out">{COPY.negativeOut}</option>
-              <option value="in">{COPY.negativeIn}</option>
-            </select>
+              onChange={(v) => set('negativeMeans', v as 'out' | 'in')}
+              options={[
+                { value: 'out', label: COPY.negativeOut },
+                { value: 'in', label: COPY.negativeIn },
+              ]}
+            />
           </div>
         )}
         {columnSelect('reference', COPY.roleReference)}
