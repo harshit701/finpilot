@@ -2518,3 +2518,25 @@ a {
   padding-top: 4px;
   border-top: 1px solid var(--line);
 }
+
+/* ---------- Privacy: consent, export, deletion ---------- */
+.consent-text {
+  margin: 10px 0 0;
+  line-height: 1.55;
+}
+
+.consent-also {
+  margin-top: 14px;
+  line-height: 1.6;
+}
+
+.cta-danger {
+  background: transparent;
+  border: 1.5px solid var(--error);
+  color: var(--error);
+}
+
+.cta-danger:disabled {
+  border-color: var(--line);
+  color: var(--mute);
+}

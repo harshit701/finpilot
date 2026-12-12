@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import { ConsentGate } from '../privacy/ConsentGate';
 
 export function ProtectedRoute() {
   const { status } = useAuth();
@@ -7,5 +8,9 @@ export function ProtectedRoute() {
   if (status === 'loading') return <p className="page-status">Loading…</p>;
   if (status === 'unauthenticated') return <Navigate to="/login" replace />;
 
-  return <Outlet />;
+  return (
+    <ConsentGate>
+      <Outlet />
+    </ConsentGate>
+  );
 }

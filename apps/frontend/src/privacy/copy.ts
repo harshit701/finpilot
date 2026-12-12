@@ -1,0 +1,31 @@
+/** Copy for consent, export and account deletion (Stories 1.9 to 1.11). The consent wording itself comes from the server. */
+export const COPY = {
+  gateIntro: 'Before you carry on, here is what FinPilot does with your data.',
+  accepting: 'Saving…',
+  acceptFailed: 'That did not save. Please try again.',
+  gateAlso: 'You can also download your data or delete your account without agreeing.',
+  settingsTitle: 'Your data',
+  settingsBlurb: 'Download a copy of what is stored about you, or delete your account.',
+  pageTitle: 'Your data and privacy',
+  back: 'Back to settings',
+  agreementHeading: 'Your agreement',
+  agreedOn: (date: string) => `You agreed to the current wording on ${date}.`,
+  notAgreed: 'You have not agreed to the current wording yet.',
+  readAgain: 'Read it again',
+  exportHeading: 'Download your data',
+  exportBlurb:
+    'The full download is a JSON file with your profile, categories, entries, goals and the facts you shared. The spreadsheet is your entries only, as a CSV file.',
+  exportJson: 'Download everything (JSON)',
+  exportCsv: 'Download entries (CSV)',
+  exporting: 'Preparing…',
+  exportFailed: 'The download did not work. Please try again in a moment.',
+  exportTooMany: 'That has been asked for several times in a row. Please try again a little later.',
+  deleteHeading: 'Delete your account',
+  deleteBlurb:
+    'This removes your account and everything in it: entries, categories, goals, the facts you shared and your imports. It cannot be undone. You may want to download your data first.',
+  deleteLabel: 'To confirm, type DELETE',
+  deleteButton: 'Delete my account',
+  deleting: 'Deleting…',
+  deleteFailed: 'Your account was not deleted. Please try again.',
+  deleteTooMany: 'Several attempts were made in a short time. Please try again a little later.',
+} as const;

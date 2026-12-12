@@ -11,6 +11,7 @@ import { HistoryPage } from './pages/HistoryPage';
 import { ImportPage } from './pages/ImportPage';
 import { LearnPage } from './pages/LearnPage';
 import { LoginPage } from './pages/LoginPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -40,6 +41,7 @@ export default function App() {
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/settings/categories" element={<CategoriesPage />} />
               <Route path="/settings/situation" element={<SituationPage />} />
+              <Route path="/settings/privacy" element={<PrivacyPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

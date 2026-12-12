@@ -79,7 +79,8 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
-export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Sends the request with auth and one silent refresh, and throws an ApiError unless it succeeded. */
+async function send(path: string, options: RequestOptions = {}): Promise<Response> {
   const { auth = true, skipRefresh = false, headers, ...rest } = options;
 
   const doFetch = async () => {
@@ -103,6 +104,19 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     throw await parseError(res);
   }
 
+  return res;
+}
+
+export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await send(path, options);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** A file the server sends as an attachment, with the name it suggests. */
+export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string }> {
+  const res = await send(path);
+  const disposition = res.headers.get('Content-Disposition') ?? '';
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'finpilot-data';
+  return { blob: await res.blob(), filename };
 }
