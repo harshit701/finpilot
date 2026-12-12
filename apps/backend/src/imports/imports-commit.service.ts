@@ -2,8 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   HttpException,
-  Injectable,
-  InternalServerErrorException,
+  Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import type { Import } from '../generated/prisma/client';
 import { fromDateOnly } from '../common/calendar';
+import { UserFacingException } from '../common/error-envelope';
 import { liveScope } from '../transactions/scope';
 import { ImportRowsService } from './imports-rows.service';
 import { RowsQueryDto } from './dto/rows.dto';
@@ -260,7 +260,7 @@ export class ImportsCommitService {
       if (err instanceof HttpException) throw err;
       // Nothing is kept from a failed commit, and nothing internal is shown.
       this.log.error(`Commit of import ${id} was rolled back`, err);
-      throw new InternalServerErrorException(
+      throw new UserFacingException(
         'Nothing was added because the import could not be completed. Your entries are unchanged, so you can try again.',
       );
     }
@@ -360,7 +360,7 @@ export class ImportsCommitService {
     } catch (err) {
       if (err instanceof HttpException) throw err;
       this.log.error(`Reversal of import ${id} was rolled back`, err);
-      throw new InternalServerErrorException(
+      throw new UserFacingException(
         'Nothing was removed because the import could not be completed. Your entries are unchanged, so you can try again.',
       );
     }

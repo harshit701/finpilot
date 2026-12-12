@@ -29,7 +29,7 @@ interface Listing {
   page: number;
   pageSize: number;
   total: number;
-  sum: { incomeMinor: number; expenseMinor: number };
+  sum: { incomeMinor: number; expenseMinor: number; investedNetMinor: number };
 }
 interface Category {
   id: string;
@@ -341,7 +341,7 @@ describeDb(
         expect(l).toMatchObject({
           total: 0,
           items: [],
-          sum: { incomeMinor: 0, expenseMinor: 0 },
+          sum: { incomeMinor: 0, expenseMinor: 0, investedNetMinor: 0 },
         });
       });
     });
@@ -504,12 +504,14 @@ describeDb(
         expect((await list(auth)).sum).toEqual({
           incomeMinor: 900000,
           expenseMinor: 1000 + 2500 + 4000 + 700,
+          investedNetMinor: 0,
         });
         expect(
           (await list(auth, '?from=2026-12-05&to=2026-12-05')).sum,
         ).toEqual({
           incomeMinor: 0,
           expenseMinor: 6500,
+          investedNetMinor: 0,
         });
       });
 

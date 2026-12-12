@@ -56,7 +56,7 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
       .set(a.auth)
       .send({ name: 'a-secret-rent', amountMinor: 1_500_000 })
       .expect(201);
-    ids.obligation = obligation.body.id ?? obligation.body.obligation?.id;
+    ids.obligation = obligation.body.obligations.items[0].id;
 
     const csv = Buffer.from(
       'Date,Description,Amount\n2026-12-01,a-secret-row,100.00\n',
@@ -157,7 +157,11 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
     it('lists, totals and the export contain nothing of A', async () => {
       const txns = await http().get('/api/v1/transactions').set(b.auth).expect(200);
       expect(txns.body.total).toBe(0);
-      expect(txns.body.sum).toEqual({ incomeMinor: 0, expenseMinor: 0 });
+      expect(txns.body.sum).toEqual({
+        incomeMinor: 0,
+        expenseMinor: 0,
+        investedNetMinor: 0,
+      });
 
       const goals = await http().get('/api/v1/goals').set(b.auth).expect(200);
       expect(JSON.stringify(goals.body)).not.toContain('a-secret-goal');

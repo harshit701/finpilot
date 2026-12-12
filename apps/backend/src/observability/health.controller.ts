@@ -1,4 +1,5 @@
-import { Controller, Get, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -21,7 +22,7 @@ export class HealthController {
     description: 'The application and database are reachable.',
   })
   @ApiResponse({ status: 503, description: 'The database cannot be reached.' })
-  async check() {
+  async check(@Res({ passthrough: true }) res: Response) {
     let timer: NodeJS.Timeout | undefined;
     try {
       await Promise.race([
@@ -32,10 +33,9 @@ export class HealthController {
       ]);
       return { status: 'ok', database: 'up' };
     } catch {
-      throw new HttpException(
-        { status: 'unavailable', database: 'down' },
-        HttpStatus.SERVICE_UNAVAILABLE,
-      );
+      // A probe reads this body, so it is not run through the error envelope.
+      res.status(HttpStatus.SERVICE_UNAVAILABLE);
+      return { status: 'unavailable', database: 'down' };
     } finally {
       if (timer) clearTimeout(timer);
     }

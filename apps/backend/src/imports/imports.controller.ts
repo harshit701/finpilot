@@ -53,10 +53,12 @@ export class UploadTooLargeFilter implements ExceptionFilter {
       .switchToHttp()
       .getResponse<Response>()
       .status(HttpStatus.PAYLOAD_TOO_LARGE)
+      // The one error shape (Story 9.2).
       .json({
-        statusCode: HttpStatus.PAYLOAD_TOO_LARGE,
-        message: PROBLEM_COPY.too_large,
-        error: 'Payload Too Large',
+        error: {
+          code: 'PAYLOAD_TOO_LARGE',
+          message: PROBLEM_COPY.too_large,
+        },
       });
   }
 }

@@ -488,8 +488,10 @@ describeDb('Transactions (e2e, real test database)', () => {
           .set(auth)
           .expect(200)
       ).body as { items: Category[] };
-      expect(res.items).toHaveLength(16);
-      expect(res.items.every((c) => c.type === 'EXPENSE')).toBe(true);
+      // Investing and transfer categories take money out too (Story 10.1).
+      expect(res.items).toHaveLength(18);
+      expect(res.items.filter((c) => c.type === 'EXPENSE')).toHaveLength(16);
+      expect(res.items.every((c) => c.type !== 'INCOME')).toBe(true);
     });
 
     it('puts frequently and recently used categories first', async () => {
@@ -517,7 +519,7 @@ describeDb('Transactions (e2e, real test database)', () => {
         'Entertainment',
         'Shopping',
       ]);
-      expect(res.items).toHaveLength(16);
+      expect(res.items).toHaveLength(18);
     });
 
     it('keeps income and spending separate, and scoped to the user', async () => {
@@ -534,7 +536,7 @@ describeDb('Transactions (e2e, real test database)', () => {
           .get('/api/v1/transactions/suggestions?direction=INCOME')
           .set(a.auth)
       ).body as { items: Category[] };
-      expect(income.items.every((c) => c.type === 'INCOME')).toBe(true);
+      expect(income.items.every((c) => c.type !== 'EXPENSE')).toBe(true);
 
       const other = (
         await http().get('/api/v1/transactions/suggestions').set(b.auth)
