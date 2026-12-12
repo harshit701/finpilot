@@ -4,6 +4,8 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { randomUUID } from 'node:crypto';
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { createInMemoryPrisma } from './support/in-memory-prisma';
 
 const GENERIC_MESSAGE =
   'If the email is not already registered, a confirmation has been sent.';
@@ -24,7 +26,11 @@ describe('AuthController — POST /api/v1/auth/register (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      // Never touch the real database in tests.
+      .overrideProvider(PrismaService)
+      .useValue(createInMemoryPrisma())
+      .compile();
 
     app = moduleFixture.createNestApplication();
     // Mirror the production bootstrap from main.ts so behavior under test

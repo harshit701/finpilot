@@ -13,7 +13,8 @@ export class PrismaService
     });
     super({
       adapter,
-      log: ['query', 'warn', 'error'],
+      // Query logging is off: it would put amounts and notes in the logs (Story 9.7).
+      log: ['warn', 'error'],
     });
   }
   async onModuleInit() {

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard, seconds } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { RegisterUserDto } from './dto/register-user.dto';
 import { LoginUserDto } from './dto/login-user.dto';
@@ -11,11 +12,18 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { LoginThrottlerGuard } from './guards/login-throttler.guard';
 import { CurrentUser } from './decorators/get-user.decorator';
-import type { AuthenticatedUser } from './types/authenticated-user.type';
+import type {
+  AuthenticatedUser,
+  RequestUser,
+} from './types/authenticated-user.type';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { RequestResetDto } from './dto/request-reset.dto';
+import { ConfirmResetDto } from './dto/confirm-reset.dto';
+import { TokenDto } from './dto/token.dto';
+import { EmailThrottlerGuard } from './guards/email-throttler.guard';
 import { TokenPairDto } from './dto/token-pair.dto';
-import type { JwtPayload } from './interfaces/jwt-payload.interface';
 
 @Controller('auth')
 export class AuthController {
@@ -31,6 +39,8 @@ export class AuthController {
     return this.authService.register(registerUserDto);
   }
 
+  @UseGuards(LoginThrottlerGuard)
+  @Throttle({ default: { limit: 4, ttl: seconds(60) } })
   @Post('login')
   login(@Body() loginUserDto: LoginUserDto) {
     return this.authService.login(loginUserDto);
@@ -39,8 +49,8 @@ export class AuthController {
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard)
   @Post('logout')
-  logout(@CurrentUser() user: JwtPayload) {
-    return this.authService.logout(user.id);
+  logout(@CurrentUser() user: RequestUser) {
+    return this.authService.logout(user.sid);
   }
 
   @ApiBearerAuth('JWT-auth')
@@ -65,5 +75,34 @@ export class AuthController {
   @Post('refresh')
   refresh(@Body() refreshTokenDto: RefreshTokenDto) {
     return this.authService.refresh(refreshTokenDto);
+  }
+
+  @UseGuards(EmailThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: seconds(60 * 15) } })
+  @Post('reset/request')
+  requestReset(@Body() dto: RequestResetDto) {
+    return this.authService.requestPasswordReset(dto.email);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: seconds(60 * 15) } })
+  @Post('reset/confirm')
+  confirmReset(@Body() dto: ConfirmResetDto) {
+    return this.authService.confirmPasswordReset(dto);
+  }
+
+  @ApiBearerAuth('JWT-auth')
+  @UseGuards(JwtAuthGuard, EmailThrottlerGuard)
+  @Throttle({ default: { limit: 3, ttl: seconds(60 * 15) } })
+  @Post('verify/resend')
+  resendVerification(@CurrentUser() user: AuthenticatedUser) {
+    return this.authService.resendVerification(user);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: seconds(60 * 15) } })
+  @Post('verify')
+  verify(@Body() dto: TokenDto) {
+    return this.authService.verifyEmail(dto.token);
   }
 }

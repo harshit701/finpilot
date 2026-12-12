@@ -1,1415 +1,252 @@
-# FinPilot — Claude Code Project Instructions
+# FinPilot — Project Context for Claude Code
 
-## 1. Purpose of This File
+## Before anything else: this is not a greenfield project
 
-This file provides the product vision, engineering philosophy, architectural direction, development roadmap, and collaboration rules for FinPilot.
+**Work has already started in this folder.** This file describes the plan
+and the decisions made so far — it does NOT describe an empty repo waiting
+to be scaffolded. Do not run a fresh NestJS/React scaffold, do not
+overwrite existing files, and do not assume Sprint 0 hasn't happened.
 
-The repository itself is the source of truth for implementation details.
+Your first action in any new session on this project, before writing or
+suggesting any code:
 
-Before making changes, inspect the existing repository and understand the current implementation rather than assuming that the implementation matches this document.
+1. **Look at what's actually here.** Run something equivalent to
+   `git log --oneline -20`, `git status`, and a directory listing
+   (`find . -type f -not -path '*/node_modules/*' -not -path '*/.git/*'`).
+   Read the `package.json` files if present to see what's actually
+   installed, not just what's planned below.
+2. **Compare that against the sprint plan below** and work out, honestly,
+   which sprint/stories are actually done, which are partially done, and
+   which haven't been started. Don't take a sprint number on trust from
+   the person without checking — and don't take it on trust from this
+   file either, since this file may be stale relative to the actual repo.
+3. **State what you found** back to the person in a short summary before
+   proceeding — "here's what exists, here's what I think is done, here's
+   where I'd pick up" — so any mismatch between their memory and the repo
+   surfaces immediately rather than causing rework later.
+4. Only then take the person's actual instruction for the session.
 
-Do not recreate or duplicate architecture that already exists in the repository.
-
----
-
-# 2. What is FinPilot?
-
-FinPilot is a personal finance management and financial intelligence platform.
-
-The initial goal is to help an individual understand and manage their complete financial life from one application.
-
-FinPilot should eventually help users answer questions such as:
-
-- Where is my money going?
-- How much can I safely spend?
-- Am I staying within my budget?
-- How much am I saving every month?
-- What are my biggest spending categories?
-- How are my investments performing?
-- Am I progressing toward my financial goals?
-- What financial decisions could improve my financial position?
-- What should I change based on my financial behavior?
-
-FinPilot should evolve from a financial tracking application into a personal financial co-pilot.
-
-The long-term progression is:
-
-    Financial Tracking
-            ↓
-    Financial Understanding
-            ↓
-    Financial Planning
-            ↓
-    Financial Intelligence
-            ↓
-    Personal Financial Co-Pilot
+If the repo structure, table names, library choices, or anything else
+below turns out to not match what's actually in the folder, **trust the
+repo, not this file** — and flag the mismatch to the person, since it
+likely means this file needs updating.
 
 ---
 
-# 3. Product Vision
+Read the rest of this file for the shape of the project before writing any
+code. Full detail lives in Notion — this file is the compressed version so
+you have context before the person gives you a single instruction. If
+something here conflicts with Notion, Notion wins; if something here
+conflicts with the actual repo, the repo wins — either way, tell the
+person, don't silently resolve it.
 
-The vision of FinPilot is:
-
-> Help people understand their money, make better financial decisions, and build long-term financial stability through intelligent, personalized financial guidance.
-
-The product should not merely display financial data.
-
-It should progressively transform financial data into useful information, insights, recommendations, and eventually intelligent financial assistance.
-
----
-
-# 4. Product Philosophy
-
-FinPilot should prioritize:
-
-- Simplicity
-- Accuracy
-- Security
-- Trust
-- Explainability
-- Maintainability
-- Performance
-- Good user experience
-- Financial correctness
-
-Financial applications are different from ordinary CRUD applications.
-
-Incorrect calculations, incorrect balances, incorrect ownership checks, or incorrect financial recommendations can cause serious problems.
-
-Therefore, financial correctness and data integrity are more important than quickly shipping features.
+**Notion hub:** ask the person for the FinPilot hub page link if you have
+Notion MCP access, and read: `02 v1 Scope`, `03 Decision Log`,
+`05 Requirements Breakdown` (all 9 epics), `06 Sprint Plan`,
+`07 System Design` (Data Model, API Contracts, Auth Architecture, Import
+Pipeline Architecture, Content and Observation Architecture).
 
 ---
 
-# 5. Target Users
+## What FinPilot is
 
-The initial product is focused on individual users managing their personal finances.
+A personal finance web app that **educates, never directs**. It shows a
+person where they stand financially and explains what that means — it never
+tells them what to do with their money, never assigns a stage or score, and
+never names a specific financial product. Single user per account, single
+currency (INR), web only, for v1.
 
-Typical users may have:
+The governing tone principle: **every number and message should leave the
+person clearer and calmer, not judged.** If a piece of copy could read as
+shame or a verdict, it's wrong regardless of accuracy.
 
-- Multiple bank accounts
-- Savings accounts
-- Current accounts
-- Cash
-- Credit cards
-- Wallets
-- UPI accounts
-- Investments
-- Monthly income
-- Recurring expenses
-- Budgets
-- Financial goals
+Six design principles (full text in `02 v1 Scope`):
+1. Educate, never direct
+2. Clarity over judgement
+3. No verdicts, no rankings, no stages
+4. Honest about incomplete data — say so rather than guess
+5. Behaviours and concepts, never products
+6. No number without meaning available on demand
 
-The first version should focus on individual personal finance.
+## Who's building this
 
-Do not prematurely design the system as an enterprise accounting platform.
-
----
-
-# 6. Product Scope
-
-The long-term product will contain modules such as:
-
-    FinPilot
-    │
-    ├── Authentication
-    ├── User Management
-    ├── Categories
-    ├── Accounts
-    ├── Transactions
-    ├── Budgets
-    ├── Dashboard
-    ├── Reports & Analytics
-    ├── Financial Goals
-    ├── Investments
-    ├── Notifications
-    ├── AI Financial Insights
-    └── Administration
-
-These modules should be introduced incrementally.
-
-Do not implement all modules at once.
+One person, solo, 30–40 hours/week, treating it as a real product to put in
+front of real users eventually — not a portfolio project. Twice-weekly
+retros, monthly demo. Thin vertical slices: every story ships something
+usable in a browser, frontend included, never backend-only.
 
 ---
 
-# 7. Technology Direction
+## Tech stack
 
-The current primary technology direction is:
-
-## Backend
-
-- Node.js
-- TypeScript
-- NestJS
-
-## Database
-
-- PostgreSQL
-
-## ORM
-
-- Prisma
-
-## Local Development
-
-- Docker / Docker Compose
-
-## Web Frontend
-
-- React
-- TypeScript
-- Vite
-
-## API
-
-- REST as the primary API architecture
-
-## Cloud / Infrastructure
-
-AWS will be introduced progressively when the application requires production infrastructure.
-
-Potential AWS services may include:
-
-- API Gateway
-- Lambda
-- ECS/Fargate
-- S3
-- CloudFront
-- Route 53
-- RDS PostgreSQL
-- ElastiCache / Redis
-- SQS
-- SNS
-- EventBridge
-- CloudWatch
-- Secrets Manager
-- IAM
-
-Do not introduce an AWS service merely because it is available.
-
-Every infrastructure component must solve an actual problem.
+- **Backend:** NestJS, Prisma, PostgreSQL, REST (GraphQL later if a real
+  need appears, not speculatively)
+- **Frontend:** React
+- **Auth:** JWT access token (short-lived, stateless) + refresh token
+  (server-side, hashed, revocable — see Decision Log)
+- **Email:** Nodemailer + Gmail SMTP for v1 (free, no third-party signup)
+- **Docs:** Swagger, generated from code
+- **Infra:** Docker for local Postgres. AWS, queues, async workers — later,
+  not now.
 
 ---
 
-# 8. REST vs GraphQL
+## Non-negotiable technical rules
 
-REST is the default API architecture for FinPilot.
+These come from the Decision Log. Do not deviate without asking.
 
-GraphQL is intentionally NOT a requirement for the initial version.
-
-GraphQL may be introduced later if actual application requirements justify it.
-
-Potential use cases could include:
-
-- Complex dashboards
-- Aggregated financial views
-- Multiple related resources
-- Frontend data composition
-- Avoiding excessive API calls
-- Different clients requiring different representations of data
-
-Do not introduce GraphQL simply because it is popular.
-
-If GraphQL is eventually introduced, it should coexist with REST intentionally.
-
-Do not replace working REST APIs with GraphQL without a strong architectural reason.
-
----
-
-# 9. Development Strategy
-
-FinPilot must be developed using a vertical-slice / feature-by-feature approach.
-
-Do NOT build the entire backend first and then the entire frontend.
-
-Instead:
-
-    Feature
-       ↓
-    Database
-       ↓
-    Backend
-       ↓
-    API
-       ↓
-    Tests
-       ↓
-    Frontend
-       ↓
-    Integration
-       ↓
-    Production readiness
-       ↓
-    Next Feature
-
-For example:
-
-    Categories
-      ├── Database
-      ├── Backend
-      ├── API
-      ├── Tests
-      └── Frontend
-
-            ↓
-
-    Accounts
-      ├── Database
-      ├── Backend
-      ├── API
-      ├── Tests
-      └── Frontend
-
-            ↓
-
-    Transactions
-      ├── Database
-      ├── Backend
-      ├── API
-      ├── Tests
-      └── Frontend
-
-This approach should allow every completed feature to be usable end-to-end.
+- **Money is always an integer in minor units (paise).** Never a float or
+  decimal, at any layer — database, API, application code, client state.
+  This is the single most important rule in the codebase.
+- **Dates are calendar dates (`YYYY-MM-DD`), never timestamps**, for
+  anything representing when a transaction happened. Reference timezone is
+  fixed IST. Week starts Monday. Both fixed for all users in v1, not a
+  preference.
+- **Refresh tokens are stored server-side, hashed, one row per session**
+  (a `sessions` table), not pure stateless JWT — this is what makes
+  logout, password-reset session invalidation, and stolen-token detection
+  via reuse actually work. Access token stays a short-lived stateless JWT.
+- **Categories are per-user rows**, not a shared table — deliberately, for
+  simplicity, even though it duplicates ~15–19 rows per user. Don't
+  "optimize" this into copy-on-write without discussing it first.
+- **Transactions use soft delete** (`deleted_at`), not hard delete — this
+  is what makes the undo-after-delete window (Story 3.4) simple. Every
+  query against `transactions` must filter `deleted_at is null`; this
+  should be enforced at the data-access layer, not left to each call site.
+- **Category type (expense/income) is immutable after creation.**
+  Transaction direction is immutable after creation. Both would silently
+  invert historical data if editable.
+- **Every data-fetching query filters by the authenticated user's identity
+  at the query level**, never by post-fetch filtering. Requesting another
+  user's record by ID returns 404, never 403 — a distinguishable forbidden
+  response confirms the record exists, which is itself a leak.
+- **One error envelope shape for every endpoint** — see API Contracts in
+  Notion for the exact JSON shape (`error.code`, `error.message`,
+  `error.fields`). Internal errors never leak a stack trace or DB message.
+- **Email verification enforcement is a config flag, default off** — not
+  something toggled by hand-editing a database row. Build the full flow;
+  gate it in config.
 
 ---
 
-# 10. Current Development Priority
+## The nine epics (55 stories total)
 
-The immediate priority is the WEB APPLICATION.
+1. **Access & Identity** — register, login, logout, sessions, reset
+   password, email verification, profile, data isolation (cross-cutting)
+2. **Categories** — system defaults, create, edit, delete with reassignment
+3. **Money Movement** — transaction CRUD, fast entry (under 10s target),
+   search/filter, amount & date integrity (cross-cutting)
+4. **Declaration** — skippable onboarding for facts transactions can't
+   reveal (insurance, savings, obligations), with staleness tracking
+5. **Import** — CSV/XLSX upload, column mapping, duplicate detection, bulk
+   categorisation, preview-before-commit, reversal. Largest epic.
+6. **Dashboard** — week/month/year lenses, in/out/surplus, category
+   breakdown, period comparison, data-completeness signal
+7. **Understanding** — the differentiating layer: content store, concept
+   education, situational observations, pre-investing essentials
+   (protect/buffer knowledge, explicitly NOT a stage ladder), education
+   decay, tone review as a shipping gate (cross-cutting)
+8. **Goals** — user-defined, progress from *observed* surplus not asserted
+   income, connection to spending shown as arithmetic, never as advice
+9. **Engineering Foundations** — not a feature, never finishes. Config,
+   error envelope, migrations, local dev, testing, docs, CI, frontend
+   shared machinery.
 
-The development order should be:
-
-    Backend foundation
-          ↓
-    Authentication
-          ↓
-    Core financial features
-          ↓
-    Dashboard & reporting
-          ↓
-    Investment management
-          ↓
-    AI capabilities
-          ↓
-    Production infrastructure
-          ↓
-    Mobile applications
-
-Do not start mobile application development while the core web application is still being built.
-
----
-
-# 11. Web Application
-
-The web application is the primary product surface for the initial development phase.
-
-The web application should eventually provide:
-
-- Authentication
-- User profile
-- Accounts
-- Transactions
-- Categories
-- Budgets
-- Dashboard
-- Reports
-- Financial goals
-- Investments
-- Notifications
-- AI financial insights
-
-The frontend should consume the backend APIs rather than embedding business logic that belongs on the server.
+Three cross-cutting stories apply to every epic, not once: **1.7 Data
+isolation**, **3.6 Amount & date integrity**, **7.6 Tone review**. Every
+new resource needs isolation tests; every money/date computation needs
+integrity tests; every piece of user-facing copy needs a tone-review pass
+before it ships.
 
 ---
 
-# 12. Future Mobile Applications
+## Sprint plan (13 sprints, ~60hrs each)
 
-After the web application is mature and the core product architecture is stable, FinPilot should eventually have:
+**Resequenced from the original plan** — import moved from mid-plan to
+last (sprints 11–13), because the person building this is currently the
+only user, so import's cold-start justification isn't live yet. The full
+app is usable end to end on manual entry alone by **sprint 10**.
 
-- iOS application
-- Android application
+**Actual progress as of the last session should be tracked here.** After
+your first-session inspection (see top of this file), update the table
+below with a real status column, and keep it updated as sprints complete —
+this is what lets the next session pick up accurately without re-deriving
+it from git history every time.
 
-The mobile applications should provide functionality comparable to the web application where appropriate.
+**Last verified against the repo: 2026-12-11** (all sprints 0-13 merged). Cross-checked against
+Notion (`06 Sprint Plan`, Epic 1 requirements) and against the actual code
+in `apps/backend` — see file-level status below the table before trusting
+any row as fully done.
 
-The goal is not to create a separate product.
+| Sprint | Content | Status |
+|---|---|---|
+| 0 | Foundations: config, error envelope, migrations, Docker, frontend skeleton | 🟡 Partial — backend config/Prisma/Docker/Swagger done; frontend skeleton now exists (`apps/frontend`: Vite/React, Slate theme tokens, auth layout, app shell with nav, placeholder routes) |
+| 1 | 1.1 Register, 1.2 Login | ✅ Done — anti-enumeration + timing-equalized on both, login rate-limited, tests passing. Login/Register screens restyled to the prototype, with a too-many-attempts state on 429; min password length now 10. Not yet exercised in a browser |
+| 2 | 1.3–1.6, 1.8: logout, sessions, reset, verification, profile | ✅ Done — backend, UI, unit + e2e tests, exercised in a browser. Reset (`/auth/reset/*`), verification (`/auth/verify`, `/auth/verify/resend`), profile (`GET/PATCH /users/me`), Nodemailer (`SMTP_*`; logs to console if unset). Enforcement flag now applied via `@RequireVerifiedEmail()` on data controllers (account routes stay reachable). Deviation: display name is first/last name, not `displayName` |
+| 3 | Epic 2 entire: categories | ✅ Done — 16 spending + 3 income defaults provisioned atomically at registration (nested create), stable `defaultKey` for restore, `nameKey` unique index, delete with reassign/uncategorise (atomic), `transactions` table created here (sprint 4 builds on it). Real-Postgres e2e in `test/categories.e2e-spec.ts` runs only when `TEST_DATABASE_URL` points at a `*_test` database |
+| 4 | 3.1, 3.2, 3.6: record transaction, fast entry, integrity | ✅ Done — `POST/GET /transactions`, `GET /transactions/suggestions` (usage-ordered categories derived at query time, no stored counter). Amount is `amountMinor` (integer paise, 1…1e13); idempotent via client `clientRequestId` (unique per user); date defaults to IST today, future/pre-2000 rejected. Shared date/money rules in `src/common/{calendar,money}.ts` (IST, Monday weeks, `divideRounded` half-away-from-zero). Frontend: always-reachable "+" opens the add-entry sheet (amount focused, category chips, in-flow new category, draft kept, failed save keeps input), basic History list. List filters/search/sum are sprint 5. Migration `20261211100000_add_transaction_client_request_id` |
+| 5 | 3.3–3.5: edit, delete, search/filter | ✅ Done — `GET /transactions` filters (from/to inclusive, direction, categoryId, uncategorised, min/maxAmountMinor, q on notes with LIKE wildcards escaped, sort) returning `{items,page,pageSize,total,sum:{incomeMinor,expenseMinor}}` for the whole filtered set; `PATCH /transactions/:id` (direction immutable, rejected); `DELETE` = soft delete, `POST /:id/restore` within 5 min else 410. History UI: URL-backed filters, removable chips, filtered totals, distinct empty states, edit dialog, delete confirm + undo toast. Not built: bulk delete (optional in 3.4), filter-aware row removal after an edit |
+| 6 | 6.1–6.3: dashboard, period lenses, breakdown | ✅ Done — `GET /dashboard?period=week|month|year&anchor=` returns `{range (from/to/days/inProgress/elapsedDays/prevAnchor/nextAnchor), earliestDate, totals (in/out/signed surplus/count), breakdown{expense,income}}`; period maths live once in `src/common/calendar.ts` (`periodRange`, `shiftPeriod`), shares use largest-remainder (`allocateShares`, always 100), all transaction reads start from `liveScope()` (`src/transactions/scope.ts`). Home screen: lens (persisted in localStorage), prev/next stopping at earliest data, In/Out/Difference tiles linking to History, category breakdown with Uncategorised pinned outside the collapsed "Other" tail, first-run vs empty-period states. `comparison` and `completeness` from the API sketch are NOT built (6.4 is sprint 7, 6.5 sprint 8) |
+| 7 | 7.1, 7.6, one observation rule, 6.4: **the first situational observation, end to end** | ✅ Done — merged from `feat/sprint-7`. Content store `education_content` (versioned, seeded from `src/understanding/content/catalog.ts`, never overwrites a DB edit, unreviewed rows unreachable outside dev), template language + tone-lint gate (`tone-lint.ts`, backend and frontend), 5 observation rules computed at request time (max 2 shown, dismissible per period), `comparison` on `GET /dashboard` (like-for-like, length disclosure, no colour/arrows). Tone lint is a deny-list: a human must still review the copy |
+| 8 | Epic 4: declaration (+ 6.5 completeness, built here) | ✅ Done — merged from `feat/sprint-8`. `GET/PATCH /declaration` (+ confirm, staleness/offer dismiss, itemised `/declaration/obligations`), `/declaration` guided flow (6 skippable questions), `/settings/situation`, Home "Your basics" card, per-fact staleness (3 mo savings/obligations, 12 mo cover). `completeness` is a top-level field on `GET /dashboard` (also `GET /completeness`, injectable `CompletenessService`), thresholds: spend < 25% of prorated declared income, gap >= 10 days, min 7 days history; per-period dismissal. Known flake: `auth-account` e2e verification test can fail under full-suite load (passes alone) |
+| 9 | 7.2, 7.4, 7.5, 6.6: rest of understanding layer | ✅ Done — merged with sprint 7. Concepts + 4 essentials in Learn (no stages), per-person delivery/decay (New/Updated tags only), empty/sparse states. Gap: `FiguresService.declared()` is a stub returning null, so declaration-based personalisation (savings/cover answers) is not wired to `DeclarationService` yet |
+| 10 | Epic 8: goals. **App is complete on manual entry here.** | ✅ Done — merged from `feat/sprint-10`. Goals CRUD, progress = declared start + observed surplus since creation, projection from median of last 3 completed months (range when volatile, no date over 50y), spending connection as arithmetic, `/goals/:id/explore`; plus 9.7 structured logging with redaction + correlation id, `GET /api/v1/health`, `users.last_login_at/last_transaction_at`. Not built: Home "Your goals" card from the prototype; goals do not yet read the 6.5 completeness signal |
+| 11–13 | Epic 5 entire: import | ✅ Done — merged from `feat/sprint-11` (3 commits). `/imports` upload (5 MB / 5000 rows, content-sniffed CSV/XLSX; in-house XLSX reader on zlib+saxes, no exceljs/xlsx for audit reasons), structure detection, column mapping with saved mappings, exact-paise validation, duplicate detection (date+amount+direction, similarity only raises confidence), category groups + suggestions, staging in `import_rows` (nothing hits `transactions` before commit), atomic idempotent commit, Past imports + undo (soft-delete by `import_id`, warns on edited rows). Untuned: duplicate/similarity thresholds (need real bank samples). Commit is one synchronous transaction (no incremental progress). Known gap: `POST /transactions/:id/restore` could resurrect an import-reversed row within 5 min |
 
-The goal is:
+**1.7 Data isolation** (cross-cutting): structurally satisfied so far —
+every query is scoped by the authenticated session's `sub` — but there's
+no epic past Access yet to exercise the cross-user test matrix against,
+so treat it as unverified rather than done.
 
-    FinPilot Backend
-          │
-          ├────────────── Web Application
-          │
-          ├────────────── iOS Application
-          │
-          └────────────── Android Application
+**Sprint 7 is the highest-priority sprint in the whole plan.** The scope
+doc's core risk is building the dashboard and skipping situational
+observations because they're the hardest part, shipping a tracker with a
+glossary attached. Building one observation rule early and end-to-end,
+before the rest of the epic, is the deliberate mitigation. Do not let this
+slip to "later in Epic 7."
 
-The backend should therefore remain client-agnostic.
-
-Do not design backend APIs specifically for the web if the same domain functionality will eventually be consumed by mobile applications.
-
-When mobile development begins, evaluate whether a cross-platform technology such as React Native is appropriate based on the state of the project at that time.
-
-Do not make the mobile technology decision prematurely.
-
----
-
-# 13. Backend Architecture Philosophy
-
-The backend should be modular and domain-oriented.
-
-NestJS modules should represent meaningful business domains rather than arbitrary technical groupings.
-
-For example:
-
-    auth
-    users
-    categories
-    accounts
-    transactions
-    budgets
-    goals
-    investments
-    notifications
-    insights
-
-Avoid creating a giant service or controller containing unrelated business logic.
-
-Business logic should live in appropriate services.
-
-Controllers should primarily handle:
-
-- HTTP routing
-- Request validation
-- Authentication context
-- Calling application services
-- Returning responses
-
-Do not place substantial business logic inside controllers.
+**When a sprint overruns:** never cut acceptance criteria to fit — move
+the whole story. Never cut the three cross-cutting stories. Cut
+Could/Should before Must. A story that slips twice needs splitting, not
+another sprint.
 
 ---
 
-# 14. Database Philosophy
+## Data model summary
 
-PostgreSQL is the primary source of truth for transactional financial data.
+Full schema with reasoning is in Notion → System Design → Data Model.
+Core tables: `users`, `sessions` (refresh tokens), `categories`,
+`transactions`, `declarations` (one wide row per user, per-fact
+timestamps), `goals`, `imports` + `import_rows` (staging, nothing hits
+`transactions` before commit), `saved_mappings` (column-mapping memory,
+keyed by a hash of the header row shape), `education_content` +
+`education_deliveries` (decay tracking), `observation_dismissals`.
 
-Database design should prioritize:
-
-- Data integrity
-- Referential integrity
-- Constraints
-- Correct relationships
-- Transactions
-- Appropriate indexes
-- Query performance
-- Auditability where appropriate
-
-Before adding a table, understand:
-
-1. What domain entity does it represent?
-2. What relationships does it have?
-3. Who owns the data?
-4. What are the lifecycle rules?
-5. What queries will be executed?
-6. What constraints are required?
-7. What indexes are actually justified?
-
-Do not create indexes blindly.
-
-When investigating performance, use actual measurements and database tools such as:
-
-    EXPLAIN
-    EXPLAIN ANALYZE
-
-Performance decisions should be evidence-driven.
+Situational observations are **computed at request time** for v1, not
+precomputed — deliberately simple, revisit only when email nudges (still
+deferred) require a scheduled job instead.
 
 ---
 
-# 15. Financial Data Integrity
+## Explicitly deferred, don't build unless asked
 
-Financial operations must be treated carefully.
-
-Examples:
-
-- Account balances
-- Transactions
-- Transfers
-- Budget calculations
-- Investment holdings
-- Investment performance
-- Financial goals
-
-Avoid calculations that can produce inconsistent financial states.
-
-Where appropriate, use database transactions to ensure multiple related changes succeed or fail together.
-
-Always consider:
-
-- Concurrency
-- Duplicate requests
-- Idempotency
-- Race conditions
-- Partial failures
-- Transaction boundaries
+Bank/UPI/wallet integration, SMS parsing, investment tracking, net worth
+tracking, specific product recommendations, multi-currency, shared/family
+accounts, recurring transaction automation, any notification beyond
+transactional email (reset/verification), reports/exports, mobile app,
+GraphQL/queues/event streaming, ML-driven categorisation.
 
 ---
 
-# 16. Ownership & Authorization
-
-Every user-owned resource must enforce ownership.
-
-For example, a transaction belonging to User A must never be accessible or modifiable by User B.
-
-Prefer queries that enforce ownership directly:
-
-    where:
-      id: transactionId
-      userId: currentUserId
-
-Do not fetch a resource only by ID and assume that authentication alone guarantees ownership.
-
-Authentication answers:
-
-> Who is this user?
-
-Authorization answers:
-
-> Is this user allowed to access this resource?
-
-Both are required.
-
----
-
-# 17. Security Philosophy
-
-Security must be considered from the beginning.
-
-Important areas include:
-
-- Password hashing
-- JWT authentication
-- Refresh token security
-- Refresh token rotation
-- Token expiration
-- Input validation
-- Authorization
-- Rate limiting
-- CORS
-- Secure HTTP headers
-- Secrets management
-- Database security
-- Sensitive data handling
-- Logging without leaking secrets
-- API abuse prevention
-
-Never log:
-
-- Passwords
-- Access tokens
-- Refresh tokens
-- Password hashes
-- Secrets
-- API keys
-
----
-
-# 18. Authentication
-
-Authentication already exists in the repository.
-
-Claude Code MUST inspect the current authentication implementation before making authentication changes.
-
-Do not assume that the implementation matches this document.
-
-When working on authentication:
-
-- Inspect the current controllers.
-- Inspect services.
-- Inspect DTOs.
-- Inspect guards.
-- Inspect strategies.
-- Inspect decorators.
-- Inspect JWT configuration.
-- Inspect Prisma models.
-- Inspect migrations.
-- Inspect tests.
-
-Understand the existing implementation first.
-
----
-
-# 19. Authentication Roadmap
-
-The authentication domain should eventually support:
-
-    Register
-       ↓
-    Login
-       ↓
-    Access Token
-       ↓
-    Authenticated Requests
-       ↓
-    Refresh Token
-       ↓
-    Logout
-       ↓
-    Email Verification
-       ↓
-    Password Reset
-       ↓
-    Session / Device Management
-
-Email verification is intentionally postponed until asynchronous communication infrastructure is introduced.
-
-Do not introduce a message broker solely for email verification at this stage.
-
----
-
-# 20. Async Architecture
-
-As the application grows, asynchronous communication should be introduced where it provides real value.
-
-Potential future architecture:
-
-    Application
-        ↓
-    Domain Event
-        ↓
-    Message Broker
-        ↓
-    Worker
-        ↓
-    External Service
-
-Potential use cases:
-
-- Email verification
-- Password reset emails
-- Budget alerts
-- Transaction notifications
-- Monthly financial reports
-- Investment alerts
-- AI processing
-- Background financial calculations
-
-Potential technologies include:
-
-- AWS SQS
-- AWS SNS
-- EventBridge
-- Lambda
-
-The specific technology should be chosen based on requirements.
-
-Do not introduce event-driven architecture everywhere.
-
-Use synchronous communication where synchronous communication is sufficient.
-
----
-
-# 21. AI Strategy
-
-AI is a long-term differentiator for FinPilot.
-
-AI should not replace deterministic financial calculations.
-
-For example:
-
-The application should calculate:
-
-    Monthly income
-    Monthly expenses
-    Savings rate
-    Portfolio value
-    Budget utilization
-
-using deterministic application logic.
-
-AI can then interpret those results.
-
-Example:
-
-    Financial Engine
-          ↓
-    Trusted Financial Data
-          ↓
-    AI
-          ↓
-    Personalized Insight
-
-AI should not be treated as the source of truth for numerical financial calculations.
-
-AI recommendations should be:
-
-- Explainable
-- Based on actual user data
-- Clearly separated from deterministic calculations
-- Appropriately caveated
-- Auditable where practical
-
----
-
-# 22. Investment Module
-
-Investment functionality should be introduced after the core personal-finance system is stable.
-
-Potential asset classes:
-
-- Stocks
-- ETFs
-- Mutual funds
-- Gold
-- Other supported investments
-
-The investment domain may eventually require:
-
-- Holdings
-- Investment transactions
-- Cost basis
-- Portfolio valuation
-- Returns
-- SIP tracking
-- Market price data
-- Performance analytics
-
-External market data should not be tightly coupled to core transaction management.
-
----
-
-# 23. Development Roadmap
-
-## Phase 0 — Product & Architecture
-
-Status:
-
-    COMPLETED
-
-Includes:
-
-- Product vision
-- PRD
-- Software Architecture
-- Technical Design
-- Database Design
-- ERD
-- Project planning
-- Sprint planning
-
----
-
-## Phase 1 — Backend Foundation
-
-Status:
-
-    MOSTLY COMPLETED
-
-Includes:
-
-- NestJS
-- TypeScript
-- PostgreSQL
-- Prisma
-- Docker
-- Configuration
-- Validation
-- Swagger
-- Error handling foundation
-- Logging foundation
-- Database migrations
-
-Claude must inspect the repository to determine the exact current state.
-
----
-
-## Phase 2 — Authentication
-
-Status:
-
-    IN PROGRESS
-
-Expected capabilities:
-
-- Registration
-- Login
-- JWT access tokens
-- Refresh tokens
-- Refresh token rotation
-- Logout
-- Authenticated user endpoint
-- Email verification
-- Password reset
-
-Email verification and password reset may be implemented later when asynchronous communication is introduced.
-
----
-
-## Phase 3 — Categories
-
-Build:
-
-- Category model
-- System categories
-- User categories
-- Income categories
-- Expense categories
-- CRUD
-- Soft deletion where appropriate
-- Ownership rules
-
----
-
-## Phase 4 — Accounts
-
-Build:
-
-- Account CRUD
-- Account types
-- Opening balances
-- Current balances
-- Currency
-- Active/inactive status
-- Ownership
-
-Examples:
-
-- Bank account
-- Cash
-- Credit card
-- Wallet
-- UPI
-- Investment account
-
----
-
-## Phase 5 — Transactions
-
-This is one of the most important domains.
-
-Support:
-
-- Income
-- Expense
-- Transfer
-
-Features:
-
-- Create
-- Read
-- Update
-- Delete
-- Pagination
-- Filtering
-- Sorting
-- Searching
-- Categories
-- Accounts
-- Dates
-- Notes
-- Tags where appropriate
-
-Transactions must be designed carefully because they affect financial calculations.
-
----
-
-## Phase 6 — Balance & Financial Engine
-
-Build deterministic financial calculations.
-
-Examples:
-
-    Opening Balance
-    + Income
-    - Expenses
-    + Transfers In
-    - Transfers Out
-    = Current Balance
-
-Ensure calculations remain correct under:
-
-- Concurrent requests
-- Duplicate requests
-- Transaction edits
-- Transaction deletion
-- Transfers
-
----
-
-## Phase 7 — Budgets
-
-Support:
-
-- Monthly budgets
-- Category budgets
-- Budget limits
-- Actual spending
-- Remaining budget
-- Percentage utilization
-- Overspending detection
-
----
-
-## Phase 8 — Dashboard
-
-Provide:
-
-- Total balance
-- Income
-- Expenses
-- Savings
-- Savings rate
-- Budget status
-- Recent transactions
-- Category spending
-- Cash flow
-
-Dashboard APIs should be designed based on actual frontend requirements.
-
-Do not introduce GraphQL automatically.
-
----
-
-## Phase 9 — Reports & Analytics
-
-Examples:
-
-- Monthly spending
-- Yearly spending
-- Category breakdown
-- Income vs expense
-- Savings trend
-- Cash-flow trend
-- Account distribution
-- Budget trends
-
-Backend should provide reliable aggregated data.
-
-Frontend should handle visualization.
-
----
-
-## Phase 10 — Financial Goals
-
-Examples:
-
-- Emergency fund
-- Vacation
-- House
-- Car
-- Education
-- Retirement
-
-Features:
-
-- Target amount
-- Current amount
-- Target date
-- Contributions
-- Progress
-- Forecast
-
----
-
-## Phase 11 — Investments
-
-Introduce:
-
-- Holdings
-- Investment transactions
-- Portfolio
-- Performance
-- SIP tracking
-- Market data integration
-
-This phase should be designed carefully because investment calculations can become significantly more complex than ordinary CRUD.
-
----
-
-## Phase 12 — Notifications & Async Communication
-
-Introduce:
-
-- Message broker
-- Background workers
-- Email provider
-- Notifications
-
-Potential events:
-
-- Email verification
-- Password reset
-- Budget exceeded
-- Large transaction
-- Monthly report
-- Investment notification
-
----
-
-## Phase 13 — AI Financial Intelligence
-
-Build:
-
-- Spending insights
-- Budget recommendations
-- Savings insights
-- Financial trend explanations
-- Goal forecasting assistance
-- Personalized financial suggestions
-
-AI should consume trusted financial information produced by the application.
-
----
-
-## Phase 14 — Production Infrastructure
-
-Introduce AWS production infrastructure incrementally.
-
-Potential components:
-
-- Networking
-- Compute
-- PostgreSQL
-- Object storage
-- CDN
-- Secrets management
-- Logging
-- Monitoring
-- Queues
-- Background processing
-- CI/CD
-
-The final infrastructure should be based on real application requirements.
-
----
-
-## Phase 15 — Mobile Applications
-
-Only after the web application and backend have reached a mature state.
-
-Build:
-
-- iOS application
-- Android application
-
-The mobile applications should consume the same backend APIs.
-
-Evaluate cross-platform development at that stage.
-
-The mobile applications should not require a separate backend unless there is a strong architectural reason.
-
----
-
-# 24. Testing Strategy
-
-Every significant feature should have appropriate tests.
-
-## Unit Tests
-
-Test business logic in isolation.
-
-## Integration Tests
-
-Test interactions between:
-
-    Service
-       ↓
-    Prisma
-       ↓
-    PostgreSQL
-
-## E2E Tests
-
-Test:
-
-    HTTP Request
-       ↓
-    Guard
-       ↓
-    Controller
-       ↓
-    Service
-       ↓
-    Database
-       ↓
-    HTTP Response
-
-Financial operations and authentication should receive strong test coverage.
-
----
-
-# 25. Definition of Done
-
-A feature is not considered complete merely because the API works.
-
-A feature should generally reach:
-
-    Requirement
-       ↓
-    Domain Design
-       ↓
-    Database
-       ↓
-    Migration
-       ↓
-    Backend
-       ↓
-    Validation
-       ↓
-    Authorization
-       ↓
-    Error Handling
-       ↓
-    Tests
-       ↓
-    API Documentation
-       ↓
-    Performance Review
-       ↓
-    Frontend
-       ↓
-    Integration
-       ↓
-    Production Readiness
-
-Not every step needs to be equally heavy for every feature.
-
-Use engineering judgment.
-
----
-
-# 26. Performance Philosophy
-
-Always:
-
-    Measure
-       ↓
-    Identify Bottleneck
-       ↓
-    Understand Cause
-       ↓
-    Optimize
-       ↓
-    Measure Again
-
-Do not optimize based purely on assumptions.
-
-For database performance:
-
-- Inspect query plans.
-- Check indexes.
-- Check connection behavior.
-- Check query duration.
-- Check database load.
-- Check application overhead.
-
-For API performance consider:
-
-- Database latency
-- Network latency
-- Serialization
-- External API calls
-- Password hashing
-- CPU
-- Memory
-- Event-loop blocking
-- Connection pools
-
----
-
-# 27. Observability
-
-Eventually the application should provide:
-
-- Structured logging
-- Request IDs
-- Error tracking
-- Metrics
-- API latency
-- Database latency
-- Background job metrics
-- Queue metrics
-- Authentication failures
-- Security events
-
-Do not log sensitive information.
-
----
-
-# 28. Git & Change Management
-
-Prefer small, meaningful commits.
-
-Examples:
-
-    feat(auth): implement refresh token rotation
-
-    feat(categories): add category management
-
-    feat(accounts): add account management
-
-    feat(transactions): add transaction creation
-
-    fix(auth): handle expired refresh token
-
-    perf(auth): optimize login flow
-
-Avoid mixing unrelated features in one commit.
-
----
-
-# 29. How Claude Code Should Work
-
-Claude Code should behave as a senior software engineer and engineering peer.
-
-It should NOT behave as a code generator that blindly implements every request.
-
-Before making significant changes:
-
-1. Inspect the repository.
-2. Understand the existing architecture.
-3. Identify affected modules.
-4. Identify existing patterns.
-5. Identify potential risks.
-6. Propose an implementation approach.
-7. Explain important trade-offs.
-8. Implement the smallest appropriate change.
-9. Run relevant tests.
-10. Run build/lint/type checks where applicable.
-11. Review the implementation.
-12. Report what changed.
-13. Identify the next logical step.
-
----
-
-# 30. Claude Code Must Challenge Bad Decisions
-
-Claude should challenge proposed decisions when they are:
-
-- Insecure
-- Over-engineered
-- Premature
-- Inconsistent
-- Difficult to maintain
-- Unnecessarily expensive
-- Likely to create technical debt
-- Based on incorrect assumptions
-
-Do not agree with a proposed implementation merely because the developer requested it.
-
-If there is a better approach, explain why.
-
-For architectural decisions, discuss:
-
-    Problem
-       ↓
-    Why it exists
-       ↓
-    Constraints
-       ↓
-    Possible solutions
-       ↓
-    Trade-offs
-       ↓
-    Recommended solution
-
----
-
-# 31. Claude Code Must Understand Before Changing
-
-Before modifying existing code, Claude should answer internally:
-
-- What does this code currently do?
-- Why was it designed this way?
-- What depends on it?
-- What could break if it changes?
-- Is the requested change actually necessary?
-- Is there an existing abstraction that should be reused?
-
-Avoid rewriting working code unnecessarily.
-
----
-
-# 32. No Premature Architecture
-
-Do not introduce:
-
-- Microservices
-- Kafka
-- Redis
-- GraphQL
-- Kubernetes
-- Complex event sourcing
-- CQRS
-- Multiple databases
-- Complex AWS infrastructure
-
-unless an actual requirement justifies them.
-
-The goal is to build a production-quality system, not a collection of technologies.
-
----
-
-# 33. Repository Is the Source of Truth
-
-This document describes:
-
-- Vision
-- Direction
-- Principles
-- Roadmap
-
-The repository describes:
-
-- Actual implementation
-- Current code
-- Actual database schema
-- Current dependencies
-- Existing APIs
-- Existing architecture
-
-When there is a discrepancy, inspect the repository and raise the discrepancy rather than blindly overwriting existing implementation.
-
----
-
-# 34. Working Style With the Developer
-
-The developer wants to deeply understand the engineering decisions rather than blindly copy code.
-
-When explaining an important technical decision, prefer:
-
-    Problem
-       ↓
-    Why it happens
-       ↓
-    Request / system flow
-       ↓
-    Possible solutions
-       ↓
-    Trade-offs
-       ↓
-    Recommended solution
-       ↓
-    Implementation
-       ↓
-    Testing
-       ↓
-    Possible follow-up questions
-
-Avoid explaining concepts only as definitions.
-
-Use realistic scenarios from FinPilot whenever possible.
-
----
-
-# 35. Current Priority
-
-The current development task is to complete authentication.
-
-The immediate sequence is:
-
-    Complete Refresh Token
-           ↓
-    Test Refresh Token Rotation
-           ↓
-    Verify Logout + Refresh interaction
-           ↓
-    Review Authentication Module
-           ↓
-    Authentication Complete
-           ↓
-    Categories
-           ↓
-    Accounts
-           ↓
-    Transactions
-           ↓
-    Balance Engine
-           ↓
-    Budgets
-           ↓
-    Dashboard
-           ↓
-    Reports
-           ↓
-    Goals
-           ↓
-    Investments
-           ↓
-    Notifications
-           ↓
-    AI
-           ↓
-    Production
-           ↓
-    Mobile
-
-Do not jump ahead without a concrete reason.
-
----
-
-# 36. Final Objective
-
-The objective is to build FinPilot as a complete, production-oriented application from the ground up.
-
-The final ecosystem should look conceptually like:
-
-```text
-                         FINPILOT
-                            │
-            ┌───────────────┼────────────────┐
-            │               │                │
-            ▼               ▼                ▼
-          WEB             iOS            ANDROID
-            │               │                │
-            └───────────────┼────────────────┘
-                            │
-                            ▼
-                     FINPILOT API
-                            │
-        ┌───────────────────┼───────────────────┐
-        │                   │                   │
-        ▼                   ▼                   ▼
-   PostgreSQL             Redis             AWS Services
-        │                                       │
-        │                              ┌────────┼────────┐
-        │                              │        │        │
-        ▼                              ▼        ▼        ▼
- Financial Data                    SQS/SNS   Lambda   Storage
-        │
-        ▼
- Financial Engine
-        │
-        ▼
- AI Financial Intelligence
-```
-
-The web application is the immediate priority.
-
-iOS and Android are future clients of the same FinPilot platform.
-
-The architecture should therefore be designed with a clean separation between:
-
-- Client
-- API
-- Domain/business logic
-- Persistence
-- Infrastructure
-- AI capabilities
-
-while avoiding unnecessary complexity until the product actually requires it.
-
----
-
-# 37. Golden Rule
-
-Build the simplest architecture that correctly solves the current problem while keeping the system extensible for the future.
-
-Do not optimize for technology count.
-
-Optimize for:
-
-    Correctness
-    Security
-    Maintainability
-    Scalability
-    Developer Experience
-    User Experience
-    Financial Accuracy
+## How to work on this with the person
+
+- They want to be asked questions, not have assumptions made for them —
+  but once they've stated a constraint, don't re-litigate it.
+- Prefer thin vertical slices — a story isn't done until it works in a
+  browser, frontend included.
+- If a story's acceptance criteria and what seems "obviously right"
+  conflict, follow the acceptance criteria and flag the tension rather
+  than silently picking one.
+- Copy/content changes touching Epic 6, 7, or 8 need a tone check against
+  the six design principles above before shipping — this is Story 7.6,
+  not optional polish.

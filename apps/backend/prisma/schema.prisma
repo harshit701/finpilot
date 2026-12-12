@@ -4,9 +4,9 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider        = "prisma-client"
-  output          = "../src/generated/prisma"
-  moduleFormat    = "cjs"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
@@ -14,16 +14,438 @@ datasource db {
 }
 
 model User {
-  id                    String    @id @default(uuid())
-  email                 String    @unique
-  firstName             String?
-  lastName              String?
-  passwordHash          String
-  isEmailVerified       Boolean   @default(false)
-  isDeleted             Boolean   @default(false)
-  refreshToken          String?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  id                 String            @id @default(uuid())
+  email              String            @unique
+  firstName          String?
+  lastName           String?
+  passwordHash       String
+  isEmailVerified    Boolean           @default(false)
+  emailVerifiedAt    DateTime?         @map("email_verified_at")
+  monthlyIncomeMinor Int?              @map("monthly_income_minor")
+  incomeRegularity   IncomeRegularity? @map("income_regularity")
+  dependants         Int?
+  isDeleted          Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  sessions               Session[]
+  authTokens             AuthToken[]
+  categories             Category[]
+  transactions           Transaction[]
+  declaration            Declaration?
+  declaredObligations    DeclaredObligation[]
+  completenessDismissals CompletenessDismissal[]
+  goals                  Goal[]
+  imports                Import[]
+  savedMappings          SavedMapping[]
+  duplicateDecisions     DuplicateDecision[]
+  educationDeliveries    EducationDelivery[]
+  observationDismissals  ObservationDismissal[]
+
+  /// Activity timestamps recorded now so re-engagement email can be built
+  /// later without a migration (Story 9.7). Never shown to the person.
+  lastLoginAt       DateTime? @map("last_login_at")
+  lastTransactionAt DateTime? @map("last_transaction_at")
 
   @@map("users")
+}
+
+enum IncomeRegularity {
+  REGULAR
+  IRREGULAR
+}
+
+enum AuthTokenType {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+/// Single-use, time-limited, hashed tokens for password reset and email
+/// verification (Stories 1.5 and 1.8). The raw token only ever exists in the
+/// emailed link.
+model AuthToken {
+  id        String        @id @default(uuid())
+  userId    String        @map("user_id")
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  expiresAt DateTime      @map("expires_at")
+  usedAt    DateTime?     @map("used_at")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+model Session {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  tokenHash    String    @unique @map("token_hash")
+  familyId     String    @map("family_id")
+  replacedById String?   @unique @map("replaced_by_id")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user         User     @relation(fields: [userId], references: [id])
+  replacedBy   Session? @relation("SessionReplacement", fields: [replacedById], references: [id])
+  replacedFrom Session? @relation("SessionReplacement")
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+enum CategoryType {
+  EXPENSE
+  INCOME
+}
+
+/// Per-user rows (not a shared table). Type is immutable after creation.
+model Category {
+  id         String       @id @default(uuid())
+  userId     String       @map("user_id")
+  name       String
+  /// lower(trim(name)); the unique index below makes case and spacing
+  /// variants collide in the database, not only in application code.
+  nameKey    String       @map("name_key")
+  type       CategoryType
+  icon       String?
+  colour     String?
+  /// Stable key of the starting category this row came from, so restore
+  /// does not depend on names (a renamed default is still that default).
+  defaultKey String?      @map("default_key")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@unique([userId, type, nameKey])
+  @@index([userId, type])
+  @@map("categories")
+}
+
+enum TransactionDirection {
+  EXPENSE
+  INCOME
+}
+
+model Transaction {
+  id              String               @id @default(uuid())
+  userId          String               @map("user_id")
+  /// Null is the uncategorised state: valid, never an error.
+  categoryId      String?              @map("category_id")
+  direction       TransactionDirection
+  /// Always positive integer paise; direction carries the sign.
+  amountMinor     BigInt               @map("amount_minor")
+  /// Calendar date (YYYY-MM-DD), no time component.
+  txnDate         DateTime             @map("txn_date") @db.Date
+  merchant        String?
+  note            String?
+  /// Client-generated key so a double submit or retry creates one row.
+  clientRequestId String?              @map("client_request_id")
+  /// Set when the entry was created by an import (Story 5.7); null for manual entries.
+  importId          String?            @map("import_id")
+  /// True once the person has edited an imported entry, so reversal can warn (Story 5.8).
+  editedSinceImport Boolean            @default(false) @map("edited_since_import")
+  deletedAt       DateTime?            @map("deleted_at")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id])
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  import   Import?   @relation(fields: [importId], references: [id])
+
+  @@index([importId])
+  @@unique([userId, clientRequestId])
+  @@index([userId, txnDate])
+  @@index([userId, categoryId])
+  @@index([userId, direction])
+  @@map("transactions")
+}
+
+// ---------------------------------------------------------------------------
+// Epic 7: understanding layer (content store, read state, dismissals)
+// ---------------------------------------------------------------------------
+
+/// Every piece of user-facing education and observation wording, addressed by
+/// a stable key. Revised in the database, not in a deployment. `version` moves
+/// only on a substantive revision; tone-only edits leave it alone so decay is
+/// not reset for everyone. Null `reviewedAgainstToneAt` keeps a row unreachable
+/// outside local development (Story 7.6).
+model EducationContent {
+  contentKey            String    @id @map("content_key")
+  version               Int       @default(1)
+  title                 String
+  summary               String?
+  /// Where it is listed on the Learn screen: "essentials" or "concepts".
+  contentGroup          String    @map("content_group")
+  sortOrder             Int       @default(0) @map("sort_order")
+  bodyTemplate          String    @map("body_template")
+  reviewedAgainstToneAt DateTime? @map("reviewed_against_tone_at")
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@map("education_content")
+}
+
+/// What a person has been shown, per person and per piece of content.
+model EducationDelivery {
+  userId         String    @map("user_id")
+  contentKey     String    @map("content_key")
+  /// The version they saw, so a later substantive revision reads as new.
+  contentVersion Int       @map("content_version")
+  firstShownAt   DateTime  @map("first_shown_at")
+  lastShownAt    DateTime  @map("last_shown_at")
+  /// Views of this version; drives reduced prompting after the first couple.
+  shownCount     Int       @default(1) @map("shown_count")
+  /// A stronger signal than viewing: stops passive prompting altogether.
+  dismissedAt    DateTime? @map("dismissed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, contentKey])
+  @@map("education_deliveries")
+}
+
+/// Observations are computed at request time and never stored; only the
+/// person's decision to hide one is.
+model ObservationDismissal {
+  userId         String   @map("user_id")
+  observationKey String   @map("observation_key")
+  dismissedAt    DateTime @default(now()) @map("dismissed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, observationKey])
+  @@map("observation_dismissals")
+}
+
+enum CoverAnswer {
+  YES
+  NO
+  UNSURE
+}
+
+/// Epic 4: one wide row per user, with a timestamp per fact. A null value
+/// means unanswered; UNSURE and a saved amount of 0 are stated facts and so
+/// are different from null. Nothing here is a score, stage or rating.
+model Declaration {
+  userId           String       @id @map("user_id")
+  healthCover      CoverAnswer? @map("health_cover")
+  healthCoverAt    DateTime?    @map("health_cover_at")
+  termCover        CoverAnswer? @map("term_cover")
+  termCoverAt      DateTime?    @map("term_cover_at")
+  /// Integer paise. 0 is a stated fact; null is unknown.
+  savedMinor       BigInt?      @map("saved_minor")
+  savedAt          DateTime?    @map("saved_at")
+  /// When the regular-obligations question was answered (including "none").
+  obligationsAt    DateTime?    @map("obligations_at")
+  /// Set when the person hides the "may have changed" prompt; cleared when
+  /// they change or confirm something themselves.
+  staleDismissedAt DateTime?    @map("stale_dismissed_at")
+  /// Set when the person chooses "not now" on the offer to answer questions.
+  offerDismissedAt DateTime?    @map("offer_dismissed_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("declarations")
+}
+
+/// Itemised regular obligations (rent, EMIs, premiums): name plus monthly
+/// amount in integer paise, each with its own confirmation timestamp.
+model DeclaredObligation {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  name        String
+  amountMinor BigInt   @map("amount_minor")
+  confirmedAt DateTime @default(now()) @map("confirmed_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("declared_obligations")
+}
+
+/// Story 6.5: a person hid the completeness note for one period. The key is
+/// `<lens>:<period start>`, so hiding this month leaves other months alone.
+model CompletenessDismissal {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  periodKey   String   @map("period_key")
+  dismissedAt DateTime @default(now()) @map("dismissed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, periodKey])
+  @@map("completeness_dismissals")
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+}
+
+/// Epic 8. Nothing here stores a projection or a progress figure beyond the
+/// declared starting point: both are computed from live transactions at read
+/// time, so they can never drift from what has been recorded.
+model Goal {
+  id                String     @id @default(uuid())
+  userId            String     @map("user_id")
+  name              String
+  /// Integer paise.
+  targetAmountMinor BigInt     @map("target_amount_minor")
+  /// The starting point declared by the person. Integer paise.
+  savedAmountMinor  BigInt     @default(0) @map("saved_amount_minor")
+  /// Calendar date (YYYY-MM-DD), optional.
+  targetDate        DateTime?  @map("target_date") @db.Date
+  note              String?
+  status            GoalStatus @default(ACTIVE)
+  /// When it was marked complete or abandoned; cleared on restore. Observed
+  /// surplus stops counting from this moment.
+  closedAt          DateTime?  @map("closed_at")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("goals")
+}
+
+// ---------------------------------------------------------------------------
+// Epic 5: Import. Nothing here is a transaction until an import is committed.
+// ---------------------------------------------------------------------------
+
+enum ImportStatus {
+  UPLOADED
+  MAPPED
+  PREVIEWED
+  COMMITTED
+  REVERSED
+}
+
+enum ImportRowStatus {
+  READY
+  NEEDS_ATTENTION
+  UNUSABLE
+  EXCLUDED
+  SUSPECTED_DUPLICATE
+  CONFIRMED_NOT_DUPLICATE
+}
+
+/// One upload session. The state machine across Stories 5.1 to 5.8.
+model Import {
+  id                String       @id @default(uuid())
+  userId            String       @map("user_id")
+  fileName          String       @map("file_name")
+  /// "csv" or "xlsx", decided from the file's content.
+  fileFormat        String       @map("file_format")
+  status            ImportStatus @default(UPLOADED)
+  /// The heading row exactly as found, one string per column.
+  headers           Json
+  /// Findings about the file shown to the person (merged cells and the like).
+  notices           Json         @default("[]")
+  /// Hash of the normalised heading row; the key for saved mappings.
+  sourceFingerprint String       @map("source_fingerprint")
+  /// What detection suggested, kept so a session can be resumed unchanged.
+  detection         Json
+  /// The confirmed role of each column (Story 5.3). Null until confirmed.
+  columnMapping     Json?        @map("column_mapping")
+  rowCount          Int          @map("row_count")
+  dateRangeStart    DateTime?    @map("date_range_start") @db.Date
+  dateRangeEnd      DateTime?    @map("date_range_end") @db.Date
+  uploadedAt        DateTime     @default(now()) @map("uploaded_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  committedAt       DateTime?    @map("committed_at")
+  reversedAt        DateTime?    @map("reversed_at")
+  /// What the commit did, in the same terms as the preview (Story 5.7).
+  result            Json?
+
+  user User        @relation(fields: [userId], references: [id])
+  rows         ImportRow[]
+  transactions Transaction[]
+
+  @@index([userId, status])
+  @@index([userId, uploadedAt])
+  @@map("imports")
+}
+
+/// Staging area: every row of an uploaded file, as read, before commit.
+model ImportRow {
+  id                String                @id @default(uuid())
+  importId          String                @map("import_id")
+  /// Repeated from the import so every query can filter by owner directly.
+  userId            String                @map("user_id")
+  /// Order in the file, starting at 1 for the first data row.
+  position          Int
+  /// Line (CSV) or sheet row (XLSX) in the original file, for messages.
+  sourceRow         Int                   @map("source_row")
+  /// The cells exactly as read, so a correction never needs a re-upload.
+  rawData           Json                  @map("raw_data")
+  parsedDate        DateTime?             @map("parsed_date") @db.Date
+  /// Integer paise, positive; direction carries the sign.
+  parsedAmountMinor BigInt?               @map("parsed_amount_minor")
+  parsedDirection   TransactionDirection? @map("parsed_direction")
+  parsedDescription String?               @map("parsed_description")
+  rowStatus         ImportRowStatus       @default(NEEDS_ATTENTION) @map("row_status")
+  problemReason     String?               @map("problem_reason")
+  /// Set by bulk categorisation (Story 5.6). Plain id: a deleted category is read as none.
+  parsedCategoryId  String?               @map("parsed_category_id")
+  /// True when the app left the row out (zero amount, balance line), not the person.
+  autoExcluded      Boolean               @default(false) @map("auto_excluded")
+  duplicateOfTransactionId String?        @map("duplicate_of_transaction_id")
+  duplicateOfRowId  String?               @map("duplicate_of_row_id")
+  /// "possible" or "likely": how strongly the evidence points at a duplicate.
+  duplicateConfidence String?             @map("duplicate_confidence")
+  similarityGroup   String?               @map("similarity_group")
+  rowKey            String?               @map("row_key")
+  /// The transaction this row became on commit (Story 5.7).
+  transactionId     String?               @map("transaction_id")
+
+  import Import @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([importId, position])
+  @@index([importId, rowStatus])
+  @@index([userId])
+  @@index([importId, similarityGroup])
+  @@index([userId, rowKey])
+  @@map("import_rows")
+}
+
+/// Column mapping memory, keyed by the shape of the heading row (not by bank).
+model SavedMapping {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  sourceFingerprint String   @map("source_fingerprint")
+  mapping           Json
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, sourceFingerprint])
+  @@map("saved_mappings")
+}
+
+/// An earlier answer to "is this row a duplicate?" (Story 5.5). The pair is the
+/// incoming row's key and what it was judged against: an existing transaction
+/// id, or empty for a match inside the same file. Asked once, not twice.
+model DuplicateDecision {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  rowKey     String   @map("row_key")
+  matchedRef String   @default("") @map("matched_ref")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, rowKey, matchedRef])
+  @@map("duplicate_decisions")
 }
