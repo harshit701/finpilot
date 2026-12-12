@@ -34,7 +34,7 @@ export interface TransactionPage {
   pageSize: number;
   total: number;
   /** Totals for the whole filtered set, not just this page. */
-  sum: { incomeMinor: number; expenseMinor: number };
+  sum: { incomeMinor: number; expenseMinor: number; investedNetMinor: number };
 }
 
 export interface TransactionPatch {

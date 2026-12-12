@@ -93,6 +93,7 @@ describeDb('Investing and transfers (Epic 10)', () => {
       investedNetMinor: 1_000_000,
       keptAsCashMinor: 2_000_000,
       movedBetweenAccountsMinor: 0,
+      investingCount: 1,
     });
 
     await add(u, 'EXPENSE', 777_000, move).expect(201);

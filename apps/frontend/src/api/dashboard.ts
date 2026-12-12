@@ -79,7 +79,20 @@ export interface Dashboard {
   range: DashboardRange;
   /** null means nothing has ever been recorded. */
   earliestDate: string | null;
-  totals: { incomeMinor: number; expenseMinor: number; surplusMinor: number; count: number };
+  totals: {
+    incomeMinor: number;
+    expenseMinor: number;
+    surplusMinor: number;
+    /** Put into investing less taken out; negative means taken out. */
+    investedNetMinor: number;
+    /** Difference less what went into investing. */
+    keptAsCashMinor: number;
+    /** Money moved between the person's own accounts; counted in none of the figures. */
+    movedBetweenAccountsMinor: number;
+    /** How many investing entries the period holds. */
+    investingCount: number;
+    count: number;
+  };
   breakdown: { expense: BreakdownEntry[]; income: BreakdownEntry[] };
   comparison: Comparison;
   completeness: Completeness;

@@ -116,6 +116,12 @@ export class DashboardService {
     const count = groups.reduce((a, g) => a + g._count._all, 0);
     const incomeMinor = sum(income);
     const expenseMinor = sum(expense);
+    const investingCount = groups
+      .filter(
+        (g) =>
+          (g.categoryId ? typeOf(g.categoryId) : null) === 'INVESTING',
+      )
+      .reduce((a, g) => a + g._count._all, 0);
     const flows = summariseFlows(
       groups.map((g) => ({
         direction: g.direction,
@@ -164,6 +170,7 @@ export class DashboardService {
         investedNetMinor: flows.investedNetMinor,
         keptAsCashMinor: flows.keptAsCashMinor,
         movedBetweenAccountsMinor: flows.transferMinor,
+        investingCount,
         count,
       },
       breakdown: { expense, income },

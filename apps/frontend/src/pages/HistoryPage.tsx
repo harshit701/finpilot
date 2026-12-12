@@ -141,7 +141,7 @@ export function HistoryPage() {
 
   const [items, setItems] = useState<Transaction[]>([]);
   const [total, setTotal] = useState(0);
-  const [sum, setSum] = useState({ incomeMinor: 0, expenseMinor: 0 });
+  const [sum, setSum] = useState({ incomeMinor: 0, expenseMinor: 0, investedNetMinor: 0 });
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [fetching, setFetching] = useState(true);
@@ -624,6 +624,13 @@ export function HistoryPage() {
               {showReceived && (
                 <>
                   {' · '}Received <span className="num">{formatRupees(sum.incomeMinor)}</span>
+                </>
+              )}
+              {sum.investedNetMinor !== 0 && (
+                <>
+                  {' · '}
+                  {sum.investedNetMinor < 0 ? 'Money out of investing' : 'Money into investing'}{' '}
+                  <span className="num">{formatRupees(Math.abs(sum.investedNetMinor))}</span>
                 </>
               )}
               {filtersActive && <span className="muted"> (filtered view, not all your entries)</span>}

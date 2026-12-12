@@ -31,6 +31,11 @@ export const COPY = {
   helpOut: 'What does Out mean?',
   helpDifference: 'What does Difference mean?',
   helpBreakdown: 'What do the shares mean?',
+  helpInvesting: 'What does put into investing mean?',
+  helpTransfers: 'What does moved between accounts mean?',
+  putIntoInvesting: 'Money into investing',
+  takenOutOfInvesting: 'Money out of investing',
+  keptAsCash: 'Kept as cash',
   helpComparison: 'How comparisons work',
 
   // Learn (Stories 7.2, 7.4, 7.5). Read at any time, in any order; no progress.
@@ -53,6 +58,11 @@ export const COPY = {
 } as const;
 
 /** Heading for a period that holds nothing, while other periods do. */
+/** The one quiet line about money moved between the person's own accounts. */
+export function transferLine(amount: string): string {
+  return `${amount} was moved between your own accounts. It is not counted in the figures above.`;
+}
+
 export function emptyPeriodTitle(period: string): string {
   return `Nothing recorded in this ${period}`;
 }
