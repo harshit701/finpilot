@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import type { Import } from '../generated/prisma/client';
 import { fromDateOnly } from '../common/calendar';
+import { summariseFlows } from '../transactions/totals';
 import { UserFacingException } from '../common/error-envelope';
 import { liveScope } from '../transactions/scope';
 import { ImportRowsService } from './imports-rows.service';
@@ -59,7 +60,7 @@ export class ImportsCommitService {
     const base = { importId: imp.id, userId: imp.userId };
     const cats = await db.category.findMany({
       where: { userId: imp.userId },
-      select: { id: true },
+      select: { id: true, type: true },
     });
     const [byStatus, byDirection, uncategorised, range] = await Promise.all([
       db.importRow.groupBy({
@@ -68,7 +69,7 @@ export class ImportsCommitService {
         _count: { _all: true },
       }),
       db.importRow.groupBy({
-        by: ['parsedDirection'],
+        by: ['parsedDirection', 'parsedCategoryId'],
         where: { ...base, rowStatus: { in: [...TO_ADD] } },
         _sum: { parsedAmountMinor: true },
         _count: { _all: true },
@@ -91,11 +92,22 @@ export class ImportsCommitService {
     ]);
     const n = (s: string) =>
       byStatus.find((x) => x.rowStatus === s)?._count._all ?? 0;
-    const sum = (d: 'INCOME' | 'EXPENSE') =>
-      Number(
-        byDirection.find((x) => x.parsedDirection === d)?._sum
-          .parsedAmountMinor ?? 0n,
-      );
+    // Money in and out follow the category type, as everywhere else (Story 10.2).
+    const typeOf = new Map(cats.map((c) => [c.id, c.type]));
+    const flows = summariseFlows(
+      byDirection.flatMap((x) =>
+        x.parsedDirection
+          ? [
+              {
+                direction: x.parsedDirection,
+                categoryId: x.parsedCategoryId,
+                amountMinor: Number(x._sum.parsedAmountMinor ?? 0n),
+              },
+            ]
+          : [],
+      ),
+      (id) => typeOf.get(id),
+    );
     return {
       total: byStatus.reduce((a, x) => a + x._count._all, 0),
       toImport: n('READY') + n('CONFIRMED_NOT_DUPLICATE'),
@@ -103,8 +115,8 @@ export class ImportsCommitService {
       excluded: n('EXCLUDED'),
       needsAttention: n('NEEDS_ATTENTION') + n('UNUSABLE'),
       uncategorised,
-      moneyInMinor: sum('INCOME'),
-      moneyOutMinor: sum('EXPENSE'),
+      moneyInMinor: flows.incomeMinor,
+      moneyOutMinor: flows.spendingMinor,
       dateFrom: range._min.parsedDate
         ? fromDateOnly(range._min.parsedDate)
         : null,

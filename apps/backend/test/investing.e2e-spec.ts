@@ -153,4 +153,76 @@ describeDb('Investing and transfers (Epic 10)', () => {
     const c = (await dashboard(u)).completeness;
     expect(JSON.stringify(c)).not.toMatch(/5000000/);
   });
+
+  describe('import (10.6)', () => {
+    const SIGNED = {
+      date: 0,
+      description: 1,
+      amountMode: 'signed',
+      amount: 2,
+      debit: null,
+      credit: null,
+      indicator: null,
+      negativeMeans: 'out',
+      dateFormat: 'YMD',
+      reference: null,
+    };
+
+    it('lets a group go to Investments or Transfers, keeps it out of money out, and commits it', async () => {
+      const u = await ctx.newUser();
+      const items = await categories(u);
+      const inv = byType(items, 'INVESTING')[0].id;
+      const move = byType(items, 'TRANSFER')[0].id;
+      const file = Buffer.from(
+        [
+          'Date,Description,Amount',
+          '2026-11-01,SIP MONTHLY 111111,-5000.00',
+          '2026-11-02,CARD BILL PAYMENT 222222,-3000.00',
+          '2026-11-03,SALARY ACME,85000.00',
+        ].join('\n') + '\n',
+      );
+      const up = await ctx.upload(u, file, 'a.csv').expect(201);
+      const id = up.body.id as string;
+      await http().put(`/api/v1/imports/${id}/mapping`).set(u.auth).send({ mapping: SIGNED }).expect(200);
+      const groups = (await http().get(`/api/v1/imports/${id}/groups`).set(u.auth).expect(200)).body;
+      const assign = (prefix: string, categoryId: string) => {
+        const g = groups.items.find((x: { key: string }) => x.key.startsWith(prefix));
+        return http()
+          .post(`/api/v1/imports/${id}/groups/assign`)
+          .set(u.auth)
+          .send({ groupKey: g.key, direction: 'EXPENSE', categoryId })
+          .expect(201);
+      };
+      await assign('sip monthly', inv);
+      await assign('card bill payment', move);
+
+      const pre = await http().get(`/api/v1/imports/${id}/preview`).set(u.auth).expect(200);
+      expect(pre.body.summary).toMatchObject({ moneyInMinor: 8_500_000, moneyOutMinor: 0 });
+
+      await http().post(`/api/v1/imports/${id}/commit`).set(u.auth).expect(200);
+      const t = (
+        await http().get('/api/v1/dashboard?period=month&anchor=2026-11-15').set(u.auth).expect(200)
+      ).body.totals;
+      expect(t).toMatchObject({
+        expenseMinor: 0,
+        investedNetMinor: 500_000,
+        movedBetweenAccountsMinor: 300_000,
+      });
+    });
+
+    it('rejects an income category on a money-out group', async () => {
+      const u = await ctx.newUser();
+      const inc = byType(await categories(u), 'INCOME')[0].id;
+      const file = Buffer.from('Date,Description,Amount\n2026-11-01,SIP MONTHLY 111111,-5000.00\n');
+      const up = await ctx.upload(u, file, 'a.csv').expect(201);
+      const id = up.body.id as string;
+      await http().put(`/api/v1/imports/${id}/mapping`).set(u.auth).send({ mapping: SIGNED }).expect(200);
+      const groups = (await http().get(`/api/v1/imports/${id}/groups`).set(u.auth).expect(200)).body;
+      await http()
+        .post(`/api/v1/imports/${id}/groups/assign`)
+        .set(u.auth)
+        .send({ groupKey: groups.items[0].key, direction: 'EXPENSE', categoryId: inc })
+        .expect(400);
+    });
+  });
 });

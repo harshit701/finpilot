@@ -151,6 +151,11 @@ These come from the Decision Log. Do not deviate without asking.
 9. **Engineering Foundations** — not a feature, never finishes. Config,
    error envelope, migrations, local dev, testing, docs, CI, frontend
    shared machinery.
+10. **Investing and Transfers** (added 12 Dec 2026) — Investing and Transfer
+   category types so SIPs and card-bill payments are not counted as spending
+   or income. Flows only: never holdings, values or returns. Totals follow
+   the category type, not the direction (`transactions/totals.ts`). Built on
+   `feat/epic-10`: 10.1–10.7 (10.6 import is "Should").
 
 Three cross-cutting stories apply to every epic, not once: **1.7 Data
 isolation**, **3.6 Amount & date integrity**, **7.6 Tone review**. Every

@@ -209,6 +209,7 @@ describe('PrivacyService', () => {
         direction: 'EXPENSE',
         amountMinor: 12345,
         category: 'Food',
+        categoryType: 'EXPENSE',
       });
       expect(out.transactions[1]).toMatchObject({
         amountMinor: 500,
@@ -222,12 +223,12 @@ describe('PrivacyService', () => {
       const csv = await service.exportCsv('u1');
       const lines = csv.trim().split('\r\n');
       expect(lines[0]).toBe(
-        'Date,Direction,Amount (₹),Amount (paise),Category,Note,Imported',
+        'Date,Direction,Amount (₹),Amount (paise),Category,Category type,Note,Imported',
       );
       expect(lines[1]).toBe(
-        '2026-12-10,Money out,123.45,12345,Food,"\'=HYPERLINK(""x"")",No',
+        '2026-12-10,Money out,123.45,12345,Food,EXPENSE,"\'=HYPERLINK(""x"")",No',
       );
-      expect(lines[2]).toBe('2026-12-11,Money in,5.00,500,,,Yes');
+      expect(lines[2]).toBe('2026-12-11,Money in,5.00,500,,,,Yes');
     });
 
     it('is not found for a deleted account', async () => {
