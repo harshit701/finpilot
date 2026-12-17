@@ -9,11 +9,7 @@ type Direction = 'EXPENSE' | 'INCOME';
  * in is money in.
  */
 export type Flow =
-  | 'income'
-  | 'spending'
-  | 'investedOut'
-  | 'investedIn'
-  | 'transfer';
+  'income' | 'spending' | 'investedOut' | 'investedIn' | 'transfer';
 
 export function flowOf(
   direction: Direction,

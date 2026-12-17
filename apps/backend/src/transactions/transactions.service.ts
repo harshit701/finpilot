@@ -228,7 +228,9 @@ export class TransactionsService {
       }),
     ]);
 
-    const ids = [...new Set(sums.flatMap((g) => (g.categoryId ? [g.categoryId] : [])))];
+    const ids = [
+      ...new Set(sums.flatMap((g) => (g.categoryId ? [g.categoryId] : []))),
+    ];
     const types = new Map(
       (
         await this.prisma.category.findMany({

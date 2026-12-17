@@ -77,7 +77,9 @@ function routesOf(): Route[] {
           ...classGuards,
           ...(Reflect.getMetadata('__guards__', handler) ?? []),
         ];
-        const path = `/${[base, sub].join('/')}`.replace(/\/+/g, '/').replace(/\/$/, '') || '/';
+        const path =
+          `/${[base, sub].join('/')}`.replace(/\/+/g, '/').replace(/\/$/, '') ||
+          '/';
         routes.push({
           key: `${METHODS[method]} ${path}`,
           guarded: guards.includes(JwtAuthGuard),

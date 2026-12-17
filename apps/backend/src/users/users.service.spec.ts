@@ -7,8 +7,8 @@ import { AuthTokensService } from '../tokens/auth-tokens.service';
 import { Prisma } from '../generated/prisma/client';
 
 jest.mock('bcrypt', () => ({
-  compare: jest.fn(
-    async (plain: string, hash: string) => hash === `hashed:${plain}`,
+  compare: jest.fn((plain: string, hash: string) =>
+    Promise.resolve(hash === `hashed:${plain}`),
   ),
 }));
 

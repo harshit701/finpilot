@@ -109,9 +109,9 @@ describe('Account lifecycle — reset, verification, profile (e2e)', () => {
         .post('/api/v1/auth/verify')
         .send({ token: 'not-a-real-token' })
         .expect(400);
-      expect((res.body as { error: { message: string } }).error.message).toMatch(
-        /Request a new one/,
-      );
+      expect(
+        (res.body as { error: { message: string } }).error.message,
+      ).toMatch(/Request a new one/);
     });
 
     it('resend invalidates the previous link', async () => {

@@ -14,7 +14,7 @@ import { IsEmail, IsNotEmpty, MaxLength, MinLength } from 'class-validator';
  * break existing accounts.
  */
 export class LoginUserDto {
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
   @IsEmail()

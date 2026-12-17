@@ -9,9 +9,9 @@ import { MailService } from '../mail/mail.service';
 import { AuthTokensService } from '../tokens/auth-tokens.service';
 
 jest.mock('bcrypt', () => ({
-  hash: jest.fn(async (plain: string) => `hashed:${plain}`),
-  compare: jest.fn(
-    async (plain: string, hash: string) => hash === `hashed:${plain}`,
+  hash: jest.fn((plain: string) => Promise.resolve(`hashed:${plain}`)),
+  compare: jest.fn((plain: string, hash: string) =>
+    Promise.resolve(hash === `hashed:${plain}`),
   ),
 }));
 
@@ -75,9 +75,9 @@ describe('AuthService — reset password and email verification', () => {
   describe('requestPasswordReset', () => {
     it('returns the same response for a registered and an unknown address', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(user);
-      const known = await service.requestPasswordReset(user.email);
+      const known = service.requestPasswordReset(user.email);
       prisma.user.findUnique.mockResolvedValueOnce(null);
-      const unknown = await service.requestPasswordReset('nobody@x.test');
+      const unknown = service.requestPasswordReset('nobody@x.test');
       await flush();
 
       expect(known).toEqual(unknown);
@@ -85,9 +85,9 @@ describe('AuthService — reset password and email verification', () => {
 
     it('emails a link only when the account exists', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(user);
-      await service.requestPasswordReset(user.email);
+      service.requestPasswordReset(user.email);
       prisma.user.findUnique.mockResolvedValueOnce(null);
-      await service.requestPasswordReset('nobody@x.test');
+      service.requestPasswordReset('nobody@x.test');
       await flush();
 
       expect(tokens.issue).toHaveBeenCalledTimes(1);
@@ -215,7 +215,7 @@ describe('AuthService — reset password and email verification', () => {
 
   describe('resendVerification', () => {
     it('sends a new link to an unverified user', async () => {
-      await service.resendVerification(user as never);
+      service.resendVerification(user as never);
       await flush();
 
       expect(tokens.issue).toHaveBeenCalledWith('u1', 'EMAIL_VERIFICATION');
@@ -226,8 +226,8 @@ describe('AuthService — reset password and email verification', () => {
     });
 
     it('sends nothing to an already verified user, with the same response', async () => {
-      const unverified = await service.resendVerification(user as never);
-      const verified = await service.resendVerification({
+      const unverified = service.resendVerification(user as never);
+      const verified = service.resendVerification({
         ...user,
         isEmailVerified: true,
       } as never);

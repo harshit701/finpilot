@@ -52,7 +52,9 @@ describe('AuthService — register', () => {
     // Default behavior: hash returns a deterministic stubbed hash so we
     // can assert it was passed through; compare resolves false so the
     // dummy-completion branch resolves quickly.
-    hashMock.mockImplementation(async (plain: string) => `hashed:${plain}`);
+    hashMock.mockImplementation((plain: string) =>
+      Promise.resolve(`hashed:${plain}`),
+    );
     compareMock.mockResolvedValue(false);
 
     prismaUserCreate = jest.fn().mockResolvedValue({

@@ -2,7 +2,8 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class TokenPairDto {
   @ApiProperty({
-    description: 'Short-lived access token (JWT). Use as Bearer for authenticated requests.',
+    description:
+      'Short-lived access token (JWT). Use as Bearer for authenticated requests.',
   })
   accessToken!: string;
 

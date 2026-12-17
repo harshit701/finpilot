@@ -21,14 +21,23 @@ describeDb('Investing and transfers (Epic 10)', () => {
 
   const categories = async (u: TestUser) =>
     (await http().get('/api/v1/categories').set(u.auth).expect(200)).body.items;
-  const byType = (items: any[], type: string) => items.filter((c) => c.type === type);
-  const add = (u: TestUser, direction: string, amountMinor: number, categoryId?: string) =>
-    http()
-      .post('/api/v1/transactions')
-      .set(u.auth)
-      .send({ amountMinor, direction, categoryId, clientRequestId: randomUUID() });
+  const byType = (items: any[], type: string) =>
+    items.filter((c) => c.type === type);
+  const add = (
+    u: TestUser,
+    direction: string,
+    amountMinor: number,
+    categoryId?: string,
+  ) =>
+    http().post('/api/v1/transactions').set(u.auth).send({
+      amountMinor,
+      direction,
+      categoryId,
+      clientRequestId: randomUUID(),
+    });
   const dashboard = async (u: TestUser) =>
-    (await http().get('/api/v1/dashboard?period=month').set(u.auth).expect(200)).body;
+    (await http().get('/api/v1/dashboard?period=month').set(u.auth).expect(200))
+      .body;
 
   it('starts every account with 16 spending, 3 income, 1 investing and 1 transfer (10.1)', async () => {
     const u = await ctx.newUser();
@@ -69,7 +78,10 @@ describeDb('Investing and transfers (Epic 10)', () => {
     const u = await ctx.newUser();
     const inv = byType(await categories(u), 'INVESTING')[0];
     await http().delete(`/api/v1/categories/${inv.id}`).set(u.auth).expect(200);
-    const res = await http().post('/api/v1/categories/restore-defaults').set(u.auth).expect(201);
+    const res = await http()
+      .post('/api/v1/categories/restore-defaults')
+      .set(u.auth)
+      .expect(201);
     expect(res.body).toEqual({ restored: 1 });
     expect(byType(await categories(u), 'INVESTING')).toHaveLength(1);
   });
@@ -122,8 +134,14 @@ describeDb('Investing and transfers (Epic 10)', () => {
     await add(u, 'EXPENSE', 40_000, inv).expect(201);
     const dash = await dashboard(u);
     expect(dash.breakdown.expense).toEqual([]);
-    const list = (await http().get('/api/v1/transactions').set(u.auth).expect(200)).body;
-    expect(list.sum).toEqual({ incomeMinor: 0, expenseMinor: 0, investedNetMinor: 40_000 });
+    const list = (
+      await http().get('/api/v1/transactions').set(u.auth).expect(200)
+    ).body;
+    expect(list.sum).toEqual({
+      incomeMinor: 0,
+      expenseMinor: 0,
+      investedNetMinor: 40_000,
+    });
   });
 
   it('counts money put into investing as goal progress, and ignores transfers (10.4)', async () => {
@@ -142,7 +160,9 @@ describeDb('Investing and transfers (Epic 10)', () => {
     await add(u, 'INCOME', 300_000, inc).expect(201);
     await add(u, 'EXPENSE', 100_000, inv).expect(201);
     await add(u, 'EXPENSE', 999_000, move).expect(201);
-    const g = (await http().get(`/api/v1/goals/${goal.id}`).set(u.auth).expect(200)).body;
+    const g = (
+      await http().get(`/api/v1/goals/${goal.id}`).set(u.auth).expect(200)
+    ).body;
     expect(g.progress.observedSurplusMinor).toBe(300_000);
   });
 
@@ -183,10 +203,18 @@ describeDb('Investing and transfers (Epic 10)', () => {
       );
       const up = await ctx.upload(u, file, 'a.csv').expect(201);
       const id = up.body.id as string;
-      await http().put(`/api/v1/imports/${id}/mapping`).set(u.auth).send({ mapping: SIGNED }).expect(200);
-      const groups = (await http().get(`/api/v1/imports/${id}/groups`).set(u.auth).expect(200)).body;
+      await http()
+        .put(`/api/v1/imports/${id}/mapping`)
+        .set(u.auth)
+        .send({ mapping: SIGNED })
+        .expect(200);
+      const groups = (
+        await http().get(`/api/v1/imports/${id}/groups`).set(u.auth).expect(200)
+      ).body;
       const assign = (prefix: string, categoryId: string) => {
-        const g = groups.items.find((x: { key: string }) => x.key.startsWith(prefix));
+        const g = groups.items.find((x: { key: string }) =>
+          x.key.startsWith(prefix),
+        );
         return http()
           .post(`/api/v1/imports/${id}/groups/assign`)
           .set(u.auth)
@@ -196,12 +224,21 @@ describeDb('Investing and transfers (Epic 10)', () => {
       await assign('sip monthly', inv);
       await assign('card bill payment', move);
 
-      const pre = await http().get(`/api/v1/imports/${id}/preview`).set(u.auth).expect(200);
-      expect(pre.body.summary).toMatchObject({ moneyInMinor: 8_500_000, moneyOutMinor: 0 });
+      const pre = await http()
+        .get(`/api/v1/imports/${id}/preview`)
+        .set(u.auth)
+        .expect(200);
+      expect(pre.body.summary).toMatchObject({
+        moneyInMinor: 8_500_000,
+        moneyOutMinor: 0,
+      });
 
       await http().post(`/api/v1/imports/${id}/commit`).set(u.auth).expect(200);
       const t = (
-        await http().get('/api/v1/dashboard?period=month&anchor=2026-11-15').set(u.auth).expect(200)
+        await http()
+          .get('/api/v1/dashboard?period=month&anchor=2026-11-15')
+          .set(u.auth)
+          .expect(200)
       ).body.totals;
       expect(t).toMatchObject({
         expenseMinor: 0,
@@ -213,15 +250,27 @@ describeDb('Investing and transfers (Epic 10)', () => {
     it('rejects an income category on a money-out group', async () => {
       const u = await ctx.newUser();
       const inc = byType(await categories(u), 'INCOME')[0].id;
-      const file = Buffer.from('Date,Description,Amount\n2026-11-01,SIP MONTHLY 111111,-5000.00\n');
+      const file = Buffer.from(
+        'Date,Description,Amount\n2026-11-01,SIP MONTHLY 111111,-5000.00\n',
+      );
       const up = await ctx.upload(u, file, 'a.csv').expect(201);
       const id = up.body.id as string;
-      await http().put(`/api/v1/imports/${id}/mapping`).set(u.auth).send({ mapping: SIGNED }).expect(200);
-      const groups = (await http().get(`/api/v1/imports/${id}/groups`).set(u.auth).expect(200)).body;
+      await http()
+        .put(`/api/v1/imports/${id}/mapping`)
+        .set(u.auth)
+        .send({ mapping: SIGNED })
+        .expect(200);
+      const groups = (
+        await http().get(`/api/v1/imports/${id}/groups`).set(u.auth).expect(200)
+      ).body;
       await http()
         .post(`/api/v1/imports/${id}/groups/assign`)
         .set(u.auth)
-        .send({ groupKey: groups.items[0].key, direction: 'EXPENSE', categoryId: inc })
+        .send({
+          groupKey: groups.items[0].key,
+          direction: 'EXPENSE',
+          categoryId: inc,
+        })
         .expect(400);
     });
   });

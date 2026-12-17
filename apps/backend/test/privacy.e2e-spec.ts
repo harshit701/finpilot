@@ -27,14 +27,23 @@ describeDb('Privacy: consent, export, deletion (Stories 1.9-1.11)', () => {
 
   it('requires a session on every privacy route', async () => {
     await http().get('/api/v1/users/me/consent').expect(401);
-    await http().post('/api/v1/users/me/consent').send({ version: 'x' }).expect(401);
+    await http()
+      .post('/api/v1/users/me/consent')
+      .send({ version: 'x' })
+      .expect(401);
     await http().get('/api/v1/users/me/export').expect(401);
-    await http().delete('/api/v1/users/me').send({ confirmation: 'DELETE' }).expect(401);
+    await http()
+      .delete('/api/v1/users/me')
+      .send({ confirmation: 'DELETE' })
+      .expect(401);
   });
 
   it('asks for consent, records it, and rejects a stale version', async () => {
     const user = await ctx.newUser();
-    const before = await http().get('/api/v1/users/me/consent').set(user.auth).expect(200);
+    const before = await http()
+      .get('/api/v1/users/me/consent')
+      .set(user.auth)
+      .expect(200);
     expect(before.body.needsConsent).toBe(true);
 
     await http()
@@ -58,8 +67,13 @@ describeDb('Privacy: consent, export, deletion (Stories 1.9-1.11)', () => {
     await addEntry(a, 12345, 'a-private-note');
     await addEntry(b, 999, 'b-private-note');
 
-    const json = await http().get('/api/v1/users/me/export').set(a.auth).expect(200);
-    expect(json.headers['content-disposition']).toMatch(/attachment; filename="finpilot-data-/);
+    const json = await http()
+      .get('/api/v1/users/me/export')
+      .set(a.auth)
+      .expect(200);
+    expect(json.headers['content-disposition']).toMatch(
+      /attachment; filename="finpilot-data-/,
+    );
     const text = JSON.stringify(json.body);
     expect(text).toContain('a-private-note');
     expect(text).not.toContain('b-private-note');
@@ -101,13 +115,21 @@ describeDb('Privacy: consent, export, deletion (Stories 1.9-1.11)', () => {
     await http().get('/api/v1/users/me').set(a.auth).expect(401);
     const prisma = ctx.prisma;
     expect(await prisma.user.count({ where: { id: a.userId } })).toBe(0);
-    expect(await prisma.transaction.count({ where: { userId: a.userId } })).toBe(0);
-    expect(await prisma.category.count({ where: { userId: a.userId } })).toBe(0);
+    expect(
+      await prisma.transaction.count({ where: { userId: a.userId } }),
+    ).toBe(0);
+    expect(await prisma.category.count({ where: { userId: a.userId } })).toBe(
+      0,
+    );
     expect(await prisma.session.count({ where: { userId: a.userId } })).toBe(0);
 
     // The other person is untouched.
-    expect(await prisma.transaction.count({ where: { userId: b.userId } })).toBe(1);
-    expect(await prisma.category.count({ where: { userId: b.userId } })).toBeGreaterThan(0);
+    expect(
+      await prisma.transaction.count({ where: { userId: b.userId } }),
+    ).toBe(1);
+    expect(
+      await prisma.category.count({ where: { userId: b.userId } }),
+    ).toBeGreaterThan(0);
     await http().get('/api/v1/users/me').set(b.auth).expect(200);
   });
 });

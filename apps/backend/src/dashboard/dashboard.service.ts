@@ -118,8 +118,7 @@ export class DashboardService {
     const expenseMinor = sum(expense);
     const investingCount = groups
       .filter(
-        (g) =>
-          (g.categoryId ? typeOf(g.categoryId) : null) === 'INVESTING',
+        (g) => (g.categoryId ? typeOf(g.categoryId) : null) === 'INVESTING',
       )
       .reduce((a, g) => a + g._count._all, 0);
     const flows = summariseFlows(

@@ -105,7 +105,18 @@ export class PrivacyService {
       this.prisma.observationDismissal.findMany({ where: { userId } }),
     ]);
 
-    return { user, categories, transactions, declaration, obligations, goals, imports, consents, deliveries, dismissals };
+    return {
+      user,
+      categories,
+      transactions,
+      declaration,
+      obligations,
+      goals,
+      imports,
+      consents,
+      deliveries,
+      dismissals,
+    };
   }
 
   async exportJson(userId: string) {
@@ -204,7 +215,16 @@ export class PrivacyService {
     const nameOf = new Map(d.categories.map((c) => [c.id, c.name]));
     const typeOf = new Map(d.categories.map((c) => [c.id, c.type]));
     return csvRows([
-      ['Date', 'Direction', 'Amount (₹)', 'Amount (paise)', 'Category', 'Category type', 'Note', 'Imported'],
+      [
+        'Date',
+        'Direction',
+        'Amount (₹)',
+        'Amount (paise)',
+        'Category',
+        'Category type',
+        'Note',
+        'Imported',
+      ],
       ...d.transactions.map((t) => [
         fromDateOnly(t.txnDate),
         t.direction === 'INCOME' ? 'Money in' : 'Money out',
