@@ -186,9 +186,9 @@ describeDb('Categories (e2e, real test database)', () => {
           expect(res.status).toBe(201); // a different word, not a variant
         } else {
           expect(res.status).toBe(409);
-          expect((res.body as { error: { message: string } }).error.message).toMatch(
-            /already have a spending category/,
-          );
+          expect(
+            (res.body as { error: { message: string } }).error.message,
+          ).toMatch(/already have a spending category/);
         }
       },
     );
@@ -330,7 +330,9 @@ describeDb('Categories (e2e, real test database)', () => {
         .delete(`/api/v1/categories/${c.id}`)
         .set(auth)
         .expect(409);
-      expect((res.body as { error: { message: string } }).error.message).toMatch(/4 entries/);
+      expect(
+        (res.body as { error: { message: string } }).error.message,
+      ).toMatch(/4 entries/);
       expect(byName(await list(auth), 'Shopping')).toBeDefined();
     });
 

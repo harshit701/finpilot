@@ -10,7 +10,7 @@ import {
 import { IsNewPassword } from './password.rules';
 
 export class RegisterUserDto {
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
   @IsEmail()

@@ -77,7 +77,13 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
   const notFound = (res: { status: number }) => expect(res.status).toBe(404);
 
   it('has a real record of each kind to attack', () => {
-    for (const key of ['category', 'transaction', 'goal', 'obligation', 'import']) {
+    for (const key of [
+      'category',
+      'transaction',
+      'goal',
+      'obligation',
+      'import',
+    ]) {
       expect(ids[key]).toBeTruthy();
     }
     expect(a.userId).not.toBe(b.userId);
@@ -104,7 +110,9 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
           .send({ note: 'hijacked' }),
       );
       notFound(
-        await http().delete(`/api/v1/transactions/${ids.transaction}`).set(b.auth),
+        await http()
+          .delete(`/api/v1/transactions/${ids.transaction}`)
+          .set(b.auth),
       );
       notFound(
         await http()
@@ -149,13 +157,18 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
           await http().get(`/api/v1/imports/${ids.import}${path}`).set(b.auth),
         );
       }
-      notFound(await http().delete(`/api/v1/imports/${ids.import}`).set(b.auth));
+      notFound(
+        await http().delete(`/api/v1/imports/${ids.import}`).set(b.auth),
+      );
     });
   });
 
   describe("B's own views stay free of A", () => {
     it('lists, totals and the export contain nothing of A', async () => {
-      const txns = await http().get('/api/v1/transactions').set(b.auth).expect(200);
+      const txns = await http()
+        .get('/api/v1/transactions')
+        .set(b.auth)
+        .expect(200);
       expect(txns.body.total).toBe(0);
       expect(txns.body.sum).toEqual({
         incomeMinor: 0,
@@ -166,13 +179,22 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
       const goals = await http().get('/api/v1/goals').set(b.auth).expect(200);
       expect(JSON.stringify(goals.body)).not.toContain('a-secret-goal');
 
-      const cats = await http().get('/api/v1/categories').set(b.auth).expect(200);
+      const cats = await http()
+        .get('/api/v1/categories')
+        .set(b.auth)
+        .expect(200);
       expect(JSON.stringify(cats.body)).not.toContain('A-only');
 
-      const decl = await http().get('/api/v1/declaration').set(b.auth).expect(200);
+      const decl = await http()
+        .get('/api/v1/declaration')
+        .set(b.auth)
+        .expect(200);
       expect(JSON.stringify(decl.body)).not.toContain('a-secret-rent');
 
-      const imports = await http().get('/api/v1/imports').set(b.auth).expect(200);
+      const imports = await http()
+        .get('/api/v1/imports')
+        .set(b.auth)
+        .expect(200);
       expect(JSON.stringify(imports.body)).not.toContain('a-secret');
 
       const dash = await http()
@@ -181,7 +203,10 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
         .expect(200);
       expect(dash.body.totals.expenseMinor).toBe(0);
 
-      const exp = await http().get('/api/v1/users/me/export').set(b.auth).expect(200);
+      const exp = await http()
+        .get('/api/v1/users/me/export')
+        .set(b.auth)
+        .expect(200);
       expect(JSON.stringify(exp.body)).not.toMatch(/a-secret|A-only/);
     });
   });
@@ -189,14 +214,11 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
   describe('B cannot borrow A through a body or a query', () => {
     it("rejects a foreign category on B's own entry as not found", async () => {
       notFound(
-        await http()
-          .post('/api/v1/transactions')
-          .set(b.auth)
-          .send({
-            amountMinor: 100,
-            direction: 'EXPENSE',
-            categoryId: ids.category,
-          }),
+        await http().post('/api/v1/transactions').set(b.auth).send({
+          amountMinor: 100,
+          direction: 'EXPENSE',
+          categoryId: ids.category,
+        }),
       );
     });
 
@@ -223,7 +245,10 @@ describeDb('Data isolation across every resource (Story 1.7)', () => {
   });
 
   it('A still has everything after all of that', async () => {
-    const txns = await http().get('/api/v1/transactions').set(a.auth).expect(200);
+    const txns = await http()
+      .get('/api/v1/transactions')
+      .set(a.auth)
+      .expect(200);
     expect(txns.body.total).toBe(1);
     await http().get(`/api/v1/goals/${ids.goal}`).set(a.auth).expect(200);
     await http().get(`/api/v1/imports/${ids.import}`).set(a.auth).expect(200);

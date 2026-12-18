@@ -2,7 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   HttpException,
-  Injectable,
+  Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';

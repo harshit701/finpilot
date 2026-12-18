@@ -45,7 +45,10 @@ describe('buildErrorEnvelope (Story 9.2)', () => {
     const { body } = buildErrorEnvelope(
       new BadRequestException('The file is empty.'),
     );
-    expect(body.error).toEqual({ code: 'BAD_REQUEST', message: 'The file is empty.' });
+    expect(body.error).toEqual({
+      code: 'BAD_REQUEST',
+      message: 'The file is empty.',
+    });
     expect(body.error.fields).toBeUndefined();
   });
 
@@ -62,7 +65,9 @@ describe('buildErrorEnvelope (Story 9.2)', () => {
   });
 
   it('answers a rate limit with one plain message', () => {
-    const out = buildErrorEnvelope(new HttpException('ThrottlerException: Too Many Requests', 429));
+    const out = buildErrorEnvelope(
+      new HttpException('ThrottlerException: Too Many Requests', 429),
+    );
     expect(out.status).toBe(429);
     expect(out.body.error.code).toBe('TOO_MANY_REQUESTS');
     expect(out.body.error.message).not.toMatch(/Throttler/);
@@ -70,7 +75,9 @@ describe('buildErrorEnvelope (Story 9.2)', () => {
 
   it('never reveals detail for a server error', () => {
     for (const err of [
-      new Error('duplicate key value violates unique constraint "users_email_key"'),
+      new Error(
+        'duplicate key value violates unique constraint "users_email_key"',
+      ),
       new InternalServerErrorException('select * from users failed'),
       'a thrown string',
     ]) {
@@ -83,10 +90,15 @@ describe('buildErrorEnvelope (Story 9.2)', () => {
   });
 
   it('shows a server-side message only when it was written for a person', () => {
-    const out = buildErrorEnvelope(new UserFacingException('Nothing was added. Try again.'));
+    const out = buildErrorEnvelope(
+      new UserFacingException('Nothing was added. Try again.'),
+    );
     expect(out.status).toBe(500);
     expect(out.body).toEqual({
-      error: { code: 'INTERNAL_ERROR', message: 'Nothing was added. Try again.' },
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Nothing was added. Try again.',
+      },
     });
   });
 
