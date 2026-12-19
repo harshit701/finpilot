@@ -22,7 +22,8 @@ export function divideRounded(numerator: number, denominator: number): number {
   const d = Math.abs(denominator);
   const quotient = Math.floor(n / d);
   const rounded = (n % d) * 2 >= d ? quotient + 1 : quotient;
-  return negative ? -rounded : rounded;
+  // Never -0: it prints as "-0" in some formatters (found by R1 property tests).
+  return negative && rounded !== 0 ? -rounded : rounded;
 }
 
 /**
