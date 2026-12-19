@@ -97,8 +97,8 @@ describeDb('Understanding layer (e2e, real test database)', () => {
         .expect(200);
       expect(res.body).toMatchObject({
         contentKey: 'concept.surplus',
-        version: 1,
-        title: 'Money left over',
+        version: 2,
+        title: 'Difference',
       });
       expect(res.body.paragraphs.length).toBeGreaterThanOrEqual(2);
       // Nothing recorded yet: the general form, with no placeholder or gap.
@@ -111,7 +111,7 @@ describeDb('Understanding layer (e2e, real test database)', () => {
           },
         },
       });
-      expect(row).toMatchObject({ contentVersion: 1, shownCount: 1 });
+      expect(row).toMatchObject({ contentVersion: 2, shownCount: 1 });
     });
 
     it('substitutes the person’s own figures, formatted like everywhere else', async () => {
@@ -129,7 +129,7 @@ describeDb('Understanding layer (e2e, real test database)', () => {
         .set(u.auth)
         .expect(200);
       const text = (res.body.paragraphs as string[]).join(' ');
-      expect(text).toContain('₹60,000 came in and ₹45,000.50 went out');
+      expect(text).toContain('₹60,000 came in and ₹45,000.50 was spent');
       expect(text).toContain('which leaves ₹14,999.50');
     });
 
@@ -143,9 +143,9 @@ describeDb('Understanding layer (e2e, real test database)', () => {
         .expect(200);
       const text = (res.body.paragraphs as string[]).join(' ');
       expect(text).toContain(
-        '₹0 came in and ₹1,000 went out, which leaves −₹1,000',
+        '₹0 came in and ₹1,000 was spent, which leaves −₹1,000',
       );
-      expect(text).toContain('more went out than came in');
+      expect(text).toContain('more was spent than came in');
     });
 
     it('answers 404 for unknown keys, and 400 for a malformed one', async () => {

@@ -36,7 +36,7 @@ export class EmailVerifiedGuard implements CanActivate {
       .getRequest<{ user: AuthenticatedUser }>();
 
     if (!request.user?.isEmailVerified) {
-      throw new ForbiddenException('Please verify your email to continue.');
+      throw new ForbiddenException('Please confirm your email to continue.');
     }
 
     return true;

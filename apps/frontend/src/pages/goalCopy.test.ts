@@ -209,7 +209,7 @@ describe('goal copy facts', () => {
 
   it('states no timeline when there is no surplus, and says why plainly', () => {
     const text = projectionText(g({ kind: 'NO_SURPLUS', typicalMinor: -350_000 }), basis([-350_000, -1, 1])).join(' ');
-    expect(text).toContain('no surplus to project a timeline from');
+    expect(text).toContain('no money left to project a timeline from');
     expect(text).toContain('−₹3,500');
     expect(text).not.toMatch(/\d+ months \(/);
   });

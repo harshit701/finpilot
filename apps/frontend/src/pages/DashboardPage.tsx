@@ -359,7 +359,7 @@ export function DashboardPage() {
                         </div>
                       </div>
                       <p className="muted dash-note">
-                        In minus Out, across {data.totals.count === 1 ? '1 entry' : `${data.totals.count} entries`}.
+                        In minus Out. {data.totals.count === 1 ? '1 entry' : `${data.totals.count} entries`} in this {data.period}.
                       </p>
                       {data.totals.investingCount > 0 && (
                         <ul className="dash-used" aria-label="How the Difference was used">

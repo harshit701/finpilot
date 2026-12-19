@@ -222,7 +222,7 @@ describeDb('Situational observation rules (e2e, real test database)', () => {
       const o = rule(await lastMonth(u.auth), 'surplus_direction')!;
       expect(o).toBeDefined();
       expect(o.text).toBe(
-        'Money left over has been lower in each of the last four months: ₹50,000, ₹40,000, ₹30,000, ₹20,000.',
+        'The Difference, money in minus money spent, has been lower in each of the last four months: ₹50,000, ₹40,000, ₹30,000, ₹20,000.',
       );
       expect(o.explain?.contentKey).toBe('concept.surplus');
       expect(lintTone(o.text)).toEqual([]);

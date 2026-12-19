@@ -188,7 +188,7 @@ export function projectionText(g: Goal, basis: Basis): string[] {
       const t = proj.typicalMinor;
       const had = t === 0 ? 'nothing left' : `${signedRupees(t)} left`;
       lines.push(
-        `Over the last three completed months, the typical month had ${had}, so there is no surplus to project a timeline from. This describes those months, not a judgement.`,
+        `Over the last three completed months, the typical month had ${had}, so there is no money left to project a timeline from. This describes those months, not a judgement.`,
       );
       break;
     }
@@ -207,8 +207,8 @@ export function projectionText(g: Goal, basis: Basis): string[] {
         const { fastestMonths, slowestMonths } = proj.range;
         lines.push(
           slowestMonths === null
-            ? 'Those months differ a lot, and at least one had nothing left, so treat the date as rough.'
-            : `Those months differ a lot, which would mean between about ${monthsPhrase(fastestMonths)} and ${monthsPhrase(slowestMonths)}. Treat the date as rough.`,
+            ? 'Those months differ a lot, and at least one had nothing left, so the date is a rough estimate.'
+            : `Those months differ a lot, which would mean between about ${monthsPhrase(fastestMonths)} and ${monthsPhrase(slowestMonths)}, so the date is a rough estimate.`,
         );
       }
       if (g.targetDate && !g.targetDatePassed && g.targetComparison && proj.projectedMonth) {

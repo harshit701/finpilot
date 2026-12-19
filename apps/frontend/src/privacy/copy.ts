@@ -19,7 +19,7 @@ export const COPY = {
   exportCsv: 'Download entries (CSV)',
   exporting: 'Preparing…',
   exportFailed: 'The download did not work. Please try again in a moment.',
-  exportTooMany: 'That has been asked for several times in a row. Please try again a little later.',
+  exportTooMany: 'Several downloads were asked for in a short time. Please try again a little later.',
   deleteHeading: 'Delete your account',
   deleteBlurb:
     'This removes your account and everything in it: entries, categories, goals, the facts you shared and your imports. It cannot be undone. You may want to download your data first.',
