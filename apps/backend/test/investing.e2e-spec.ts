@@ -144,6 +144,59 @@ describeDb('Investing and transfers (Epic 10)', () => {
     });
   });
 
+  it('makes the list behind each Home figure add up to that figure (QA D3, 6.2, 10.2)', async () => {
+    const u = await ctx.newUser();
+    const items = await categories(u);
+    const inc = byType(items, 'INCOME')[0].id;
+    const spend = byType(items, 'EXPENSE')[0].id;
+    const inv = byType(items, 'INVESTING')[0].id;
+    const move = byType(items, 'TRANSFER')[0].id;
+    await add(u, 'INCOME', 5_000_000, inc).expect(201);
+    await add(u, 'INCOME', 100_000).expect(201); // uncategorised money in
+    await add(u, 'EXPENSE', 2_000_000, spend).expect(201);
+    await add(u, 'EXPENSE', 30_000).expect(201); // uncategorised money out
+    await add(u, 'EXPENSE', 500_000, inv).expect(201); // SIP
+    await add(u, 'INCOME', 200_000, inv).expect(201); // redemption
+    await add(u, 'EXPENSE', 300_000, move).expect(201); // card bill
+    await add(u, 'INCOME', 300_000, move).expect(201);
+
+    const list = async (kind: string) =>
+      (
+        await http()
+          .get(`/api/v1/transactions?kind=${kind}&pageSize=100`)
+          .set(u.auth)
+          .expect(200)
+      ).body as {
+        items: { amountMinor: number; categoryId: string | null }[];
+        total: number;
+        sum: { incomeMinor: number; expenseMinor: number };
+      };
+    const added = (rows: { amountMinor: number }[]) =>
+      rows.reduce((n, r) => n + r.amountMinor, 0);
+
+    const t = (await dashboard(u)).totals;
+    const out = await list('spending');
+    const into = await list('income');
+    expect(t.expenseMinor).toBe(2_030_000);
+    expect(added(out.items)).toBe(t.expenseMinor);
+    expect(out.sum.expenseMinor).toBe(t.expenseMinor);
+    expect(t.incomeMinor).toBe(5_100_000);
+    expect(added(into.items)).toBe(t.incomeMinor);
+    expect(into.sum.incomeMinor).toBe(t.incomeMinor);
+
+    const investing = await list('investing');
+    expect(investing.total).toBe(2);
+    expect(investing.items.every((r) => r.categoryId === inv)).toBe(true);
+    const transfers = await list('transfer');
+    expect(transfers.total).toBe(2);
+    expect(transfers.items.every((r) => r.categoryId === move)).toBe(true);
+
+    await http()
+      .get('/api/v1/transactions?kind=everything')
+      .set(u.auth)
+      .expect(400);
+  });
+
   it('counts money put into investing as goal progress, and ignores transfers (10.4)', async () => {
     const u = await ctx.newUser();
     const items = await categories(u);

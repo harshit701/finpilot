@@ -37,7 +37,7 @@ describeDb('Goals and observability (e2e, real test database)', () => {
     const res = await http()
       .post('/api/v1/auth/login')
       .send({ email, password: PASSWORD })
-      .expect(201);
+      .expect(200);
     const { accessToken } = res.body as { accessToken: string };
     const user = await prisma.user.findUnique({ where: { email } });
     return {
@@ -897,7 +897,7 @@ describeDb('Goals and observability (e2e, real test database)', () => {
       const login = await http()
         .post('/api/v1/auth/login')
         .send({ email, password: PASSWORD })
-        .expect(201);
+        .expect(200);
       await http()
         .get('/api/v1/goals?secret=queryvalue')
         .set({ Authorization: `Bearer ${login.body.accessToken}` })

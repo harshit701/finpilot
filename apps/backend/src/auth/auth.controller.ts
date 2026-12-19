@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { LoginThrottlerGuard } from './guards/login-throttler.guard';
+import { IpRateLimitGuard, IpRateLimited } from './guards/ip-rate-limit.guard';
 import { CurrentUser } from './decorators/get-user.decorator';
 import type {
   AuthenticatedUser,
@@ -41,13 +42,28 @@ export class AuthController {
     return this.authService.healthCheck();
   }
 
+  @UseGuards(IpRateLimitGuard)
+  @IpRateLimited({
+    name: 'register',
+    limitKey: 'REGISTER_IP_LIMIT',
+    defaultLimit: 10,
+    ttlMs: 60 * 60_000,
+  })
   @Post('register')
   register(@Body() registerUserDto: RegisterUserDto) {
     return this.authService.register(registerUserDto);
   }
 
-  @UseGuards(LoginThrottlerGuard)
+  // Per address across all emails, then per email across all addresses.
+  @UseGuards(IpRateLimitGuard, LoginThrottlerGuard)
+  @IpRateLimited({
+    name: 'login',
+    limitKey: 'LOGIN_IP_LIMIT',
+    defaultLimit: 20,
+    ttlMs: 15 * 60_000,
+  })
   @Throttle({ default: { limit: 4, ttl: seconds(60) } })
+  @HttpCode(200)
   @Post('login')
   login(@Body() loginUserDto: LoginUserDto) {
     return this.authService.login(loginUserDto);
@@ -55,6 +71,7 @@ export class AuthController {
 
   @ApiBearerAuth('JWT-auth')
   @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
   @Post('logout')
   logout(@CurrentUser() user: RequestUser) {
     return this.authService.logout(user.sid);

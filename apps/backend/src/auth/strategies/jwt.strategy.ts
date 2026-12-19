@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { JwtPayload } from '../interfaces/jwt-payload.interface';
 import type { RequestUser } from '../types/authenticated-user.type';
 
@@ -31,6 +31,24 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (!user || user.isDeleted) {
       throw new UnauthorizedException('User not found');
+    }
+
+    // The database stays the authority on validity: an access token only
+    // works while the session it was issued for is live. Logout, a password
+    // reset and refresh-token reuse all revoke session rows, so each of them
+    // ends access straight away instead of when the token expires.
+    const session = await this.prisma.session.findFirst({
+      where: {
+        id: payload.sid,
+        userId: user.id,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+
+    if (!session) {
+      throw new UnauthorizedException('Session has ended');
     }
 
     return { ...user, sid: payload.sid };

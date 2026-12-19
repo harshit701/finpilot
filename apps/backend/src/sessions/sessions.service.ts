@@ -85,6 +85,15 @@ export class SessionsService {
     await this.revokeWhere({ id: sessionId });
   }
 
+  /** Revokes every row of the login that this session row belongs to. */
+  async revokeFamilyOf(sessionId: string): Promise<void> {
+    const session = await this.prisma.session.findUnique({
+      where: { id: sessionId },
+      select: { familyId: true },
+    });
+    if (session) await this.revokeFamily(session.familyId);
+  }
+
   async revokeFamily(familyId: string): Promise<void> {
     await this.revokeWhere({ familyId });
   }

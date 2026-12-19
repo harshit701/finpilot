@@ -482,6 +482,16 @@ a {
   color: var(--ink);
 }
 
+.seg-toggle-wrap {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.seg-toggle-wrap button {
+  flex: 1 0 auto;
+  padding: 0 10px;
+}
+
 .seg-toggle button[aria-pressed='true'] {
   background: var(--card);
   font-weight: 700;

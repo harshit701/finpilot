@@ -69,6 +69,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Fails on a high or critical advisory in what ships (QA D6). Dev-only
+      # tooling is left out: it never runs in production.
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       # Lint and typecheck both read the generated Prisma client.
       - name: Generate Prisma client
         run: npm run prisma:generate
@@ -123,6 +128,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Everything here ships in the bundle, and the dev server runs on
+      # laptops, so the whole tree is checked (QA D6).
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
 
       - name: Lint
         run: npm run lint

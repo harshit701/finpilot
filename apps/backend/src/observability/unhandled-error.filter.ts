@@ -1,10 +1,4 @@
-import {
-  ArgumentsHost,
-  Catch,
-  ExceptionFilter,
-  HttpException,
-  Logger,
-} from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { buildErrorEnvelope } from '../common/error-envelope';
 import { frames } from './redact';
@@ -22,8 +16,10 @@ export class UnhandledErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger('unhandled');
 
   catch(exception: unknown, host: ArgumentsHost) {
-    const isExpected =
-      exception instanceof HttpException && exception.getStatus() < 500;
+    const { status, body } = buildErrorEnvelope(exception);
+    // A client error is expected, including one raised by the body parser
+    // before Nest (an oversized body), which is not an HttpException.
+    const isExpected = status < 500;
 
     if (!isExpected) {
       const req = host.switchToHttp().getRequest<Request>();
@@ -41,7 +37,6 @@ export class UnhandledErrorFilter implements ExceptionFilter {
         stack: frames(err?.stack),
       });
     }
-    const { status, body } = buildErrorEnvelope(exception);
     host.switchToHttp().getResponse<Response>().status(status).json(body);
   }
 }

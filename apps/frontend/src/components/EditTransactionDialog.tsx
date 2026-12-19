@@ -7,6 +7,7 @@ import { formatRupees, paiseToRupees, parseAmount } from '../money';
 import { entryKindLabel, entryKindShort } from '../pages/categoryCopy';
 import { DatePicker } from './DatePicker';
 import { Select } from './Select';
+import { editCategoryOptions, initialEditCategory } from './categoryOptions';
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]';
 
@@ -40,7 +41,7 @@ function errorText(err: unknown) {
 
 interface Props {
   txn: Transaction;
-  /** Every category the person has; the dialog narrows it to this entry's direction. */
+  /** Every category the person has; the dialog offers those that can hold this entry. */
   categories: Category[];
   onClose: () => void;
   onSaved: (updated: Transaction) => void;
@@ -65,8 +66,8 @@ export function EditTransactionDialog({
   onGone,
   onCategoriesStale,
 }: Props) {
-  const options = categories.filter((c) => c.type === txn.direction);
-  const initialCategory = txn.categoryId && options.some((c) => c.id === txn.categoryId) ? txn.categoryId : '';
+  const options = editCategoryOptions(txn.direction, categories);
+  const initialCategory = initialEditCategory(txn, categories);
 
   const [amount, setAmount] = useState(paiseToRupees(txn.amountMinor));
   const [date, setDate] = useState(txn.date);
@@ -214,7 +215,7 @@ export function EditTransactionDialog({
               id="edit-category"
               value={categoryId}
               onChange={setCategoryId}
-              options={[{ value: '', label: 'Uncategorised' }, ...options.map((c) => ({ value: c.id, label: c.name }))]}
+              options={options}
             />
 
             <label htmlFor="edit-note">

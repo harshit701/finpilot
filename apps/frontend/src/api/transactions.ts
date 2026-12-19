@@ -15,11 +15,15 @@ export interface Transaction {
 
 export type TransactionSort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
 
+/** What entries count as, which follows the category's kind (Story 10.2). */
+export type TransactionKind = 'spending' | 'income' | 'investing' | 'transfer';
+
 export interface TransactionFilter {
   /** Inclusive YYYY-MM-DD bounds. */
   from?: string;
   to?: string;
   direction?: Direction;
+  kind?: TransactionKind;
   categoryId?: string;
   uncategorised?: boolean;
   minAmountMinor?: number;
@@ -72,6 +76,7 @@ export function listTransactions(filter: TransactionFilter = {}, page = 1, pageS
   if (filter.from) params.set('from', filter.from);
   if (filter.to) params.set('to', filter.to);
   if (filter.direction) params.set('direction', filter.direction);
+  if (filter.kind) params.set('kind', filter.kind);
   if (filter.categoryId) params.set('categoryId', filter.categoryId);
   if (filter.uncategorised) params.set('uncategorised', 'true');
   if (filter.minAmountMinor !== undefined) params.set('minAmountMinor', String(filter.minAmountMinor));

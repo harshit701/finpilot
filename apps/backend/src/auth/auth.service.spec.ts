@@ -484,6 +484,7 @@ describe('AuthService — logout', () => {
     rotate: jest.Mock;
     revokeOne: jest.Mock;
     revokeFamily: jest.Mock;
+    revokeFamilyOf: jest.Mock;
     revokeAllForUser: jest.Mock;
   };
 
@@ -494,6 +495,7 @@ describe('AuthService — logout', () => {
       rotate: jest.fn(),
       revokeOne: jest.fn(),
       revokeFamily: jest.fn(),
+      revokeFamilyOf: jest.fn(),
       revokeAllForUser: jest.fn(),
     };
 
@@ -518,10 +520,11 @@ describe('AuthService — logout', () => {
     service = module.get<AuthService>(AuthService);
   });
 
-  it('revokes exactly the session identified by the sid on the access token', async () => {
+  it('revokes the whole login that the sid on the access token belongs to', async () => {
     await service.logout('session-1');
 
-    expect(sessionsService.revokeOne).toHaveBeenCalledWith('session-1');
-    expect(sessionsService.revokeOne).toHaveBeenCalledTimes(1);
+    expect(sessionsService.revokeFamilyOf).toHaveBeenCalledWith('session-1');
+    expect(sessionsService.revokeFamilyOf).toHaveBeenCalledTimes(1);
+    expect(sessionsService.revokeAllForUser).not.toHaveBeenCalled();
   });
 });

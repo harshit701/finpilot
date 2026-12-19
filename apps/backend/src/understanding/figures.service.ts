@@ -12,11 +12,20 @@ import {
 import { divideRounded } from '../common/money';
 import { formatMonthYear } from '../common/format';
 import type { TemplateVars } from './content/template';
+import { DeclarationService } from '../declaration/declaration.service';
+import type { CoverValue } from '../declaration/dto/declaration.dto';
+
+const COVER: Record<CoverValue, 'yes' | 'no' | 'unsure'> = {
+  YES: 'yes',
+  NO: 'no',
+  UNSURE: 'unsure',
+};
+const coverOf = (value: CoverValue | null) => (value ? COVER[value] : null);
 
 /**
- * Facts a person has declared (Epic 4). The declaration store is built
- * separately; until it is wired in here every field is null and each piece
- * of content falls back to its general form, which is complete on its own.
+ * Facts a person has declared (Epic 4), read from the declaration store. A
+ * field left unanswered is null, and each piece of content then falls back
+ * to its general form, which is complete on its own.
  */
 export interface DeclaredFacts {
   savingsMinor: number | null;
@@ -39,16 +48,23 @@ interface MonthTotals {
  */
 @Injectable()
 export class FiguresService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly declaration: DeclarationService,
+  ) {}
 
-  /** Placeholder for the Epic 4 declaration store. */
-  // eslint-disable-next-line @typescript-eslint/require-await
-  async declared(): Promise<DeclaredFacts> {
+  /**
+   * What the person told us in the declaration flow (Stories 4.1-4.3, 7.4).
+   * An aged answer is still used: the content says "you said", so it never
+   * asserts the fact as current.
+   */
+  async declared(userId: string): Promise<DeclaredFacts> {
+    const view = await this.declaration.get(userId);
     return {
-      savingsMinor: null,
-      obligationsMinor: null,
-      healthCover: null,
-      termCover: null,
+      savingsMinor: view.savedMinor.value,
+      obligationsMinor: view.obligations.totalMinor,
+      healthCover: coverOf(view.healthCover.value),
+      termCover: coverOf(view.termCover.value),
     };
   }
 
@@ -93,7 +109,7 @@ export class FiguresService {
         where: { id: userId },
         select: { monthlyIncomeMinor: true, dependants: true },
       }),
-      this.declared(),
+      this.declared(userId),
     ]);
 
     // The three most recent complete calendar months.

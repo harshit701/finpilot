@@ -34,7 +34,7 @@ describe('Account lifecycle — reset, verification, profile (e2e)', () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({ email: address, password: PASSWORD })
-      .expect(201);
+      .expect(200);
     return res.body as { accessToken: string; refreshToken: string };
   }
 
@@ -176,7 +176,7 @@ describe('Account lifecycle — reset, verification, profile (e2e)', () => {
 
     it('resets once, revokes every session, and notifies the owner', async () => {
       const address = email();
-      const { refreshToken } = await registerAndLogin(address);
+      const { refreshToken, accessToken } = await registerAndLogin(address);
       await request(app.getHttpServer())
         .post('/api/v1/auth/reset/request')
         .send({ email: address })
@@ -205,6 +205,11 @@ describe('Account lifecycle — reset, verification, profile (e2e)', () => {
         .post('/api/v1/auth/refresh')
         .send({ refresh_token: refreshToken })
         .expect(401);
+      // The access token from before the reset stops at once (QA D1).
+      await request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(401);
       await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .send({ email: address, password: PASSWORD })
@@ -212,7 +217,7 @@ describe('Account lifecycle — reset, verification, profile (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .send({ email: address, password: NEW_PASSWORD })
-        .expect(201);
+        .expect(200);
     });
 
     it('only the newest link works', async () => {
@@ -299,7 +304,7 @@ describe('Account lifecycle — reset, verification, profile (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/auth/logout')
         .set(auth)
-        .expect(201);
+        .expect(200);
       expect(refreshToken).toBeDefined();
     });
   });

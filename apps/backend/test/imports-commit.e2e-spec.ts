@@ -376,6 +376,48 @@ describeDb(
         expect(imp.body.status).toBe('REVERSED');
       });
 
+      it('does not let undo bring back an entry that was removed by reversing its import (QA D2)', async () => {
+        const u = await ctx.newUser();
+        const id = await staged(
+          u,
+          csv('2026-11-01,Alpha,-10', '2026-11-02,Beta,-20'),
+        );
+        await commit(u, id).expect(200);
+        const rowIds = (await txns(u)).items.map((t: { id: string }) => t.id);
+        expect(rowIds).toHaveLength(2);
+
+        await http()
+          .post(`/api/v1/imports/${id}/reverse`)
+          .set(u.auth)
+          .send({})
+          .expect(200);
+        expect(await live(u)).toBe(0);
+
+        const res = await http()
+          .post(`/api/v1/transactions/${rowIds[0]}/restore`)
+          .set(u.auth)
+          .expect(409);
+        expect(res.body.error.code).toBe('CONFLICT');
+        expect(await live(u)).toBe(0);
+      });
+
+      it('still lets undo restore an imported entry the person deleted themselves', async () => {
+        const u = await ctx.newUser();
+        const id = await staged(u, csv('2026-11-01,Alpha,-10'));
+        await commit(u, id).expect(200);
+        const [row] = (await txns(u)).items;
+
+        await http()
+          .delete(`/api/v1/transactions/${row.id}`)
+          .set(u.auth)
+          .expect((r) => expect([200, 204]).toContain(r.status));
+        await http()
+          .post(`/api/v1/transactions/${row.id}/restore`)
+          .set(u.auth)
+          .expect(201);
+        expect(await live(u)).toBe(1);
+      });
+
       it('identifies entries edited since the import and needs confirmation before removing them', async () => {
         const u = await ctx.newUser();
         const id = await staged(

@@ -91,6 +91,14 @@ interface InMemoryPrismaShape {
     findUnique: (args: {
       where: { id?: string; tokenHash?: string };
     }) => Promise<InMemorySession | null>;
+    findFirst: (args: {
+      where: {
+        id?: string;
+        userId?: string;
+        revokedAt?: null;
+        expiresAt?: { gt: Date };
+      };
+    }) => Promise<InMemorySession | null>;
     update: (args: {
       where: { id: string };
       data: Partial<InMemorySession>;
@@ -310,6 +318,27 @@ export function createInMemoryPrisma() {
         session = sessions.get(where.id);
       }
 
+      return Promise.resolve(session ?? null);
+    },
+
+    /** Supports the live-session lookup the JWT strategy makes. */
+    findFirst: ({
+      where,
+    }: {
+      where: {
+        id?: string;
+        userId?: string;
+        revokedAt?: null;
+        expiresAt?: { gt: Date };
+      };
+    }) => {
+      const session = [...sessions.values()].find(
+        (s) =>
+          (where.id === undefined || s.id === where.id) &&
+          (where.userId === undefined || s.userId === where.userId) &&
+          (!('revokedAt' in where) || s.revokedAt === null) &&
+          (where.expiresAt === undefined || s.expiresAt > where.expiresAt.gt),
+      );
       return Promise.resolve(session ?? null);
     },
 

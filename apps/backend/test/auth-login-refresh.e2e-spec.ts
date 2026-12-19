@@ -26,7 +26,7 @@ async function login(
   const res = await request(app.getHttpServer())
     .post('/api/v1/auth/login')
     .send({ email, password })
-    .expect(201);
+    .expect(200);
 
   return res.body as TokenPair;
 }
@@ -161,7 +161,7 @@ describe('AuthController — login/refresh/logout (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/logout')
       .set('Authorization', `Bearer ${sessionA.accessToken}`)
-      .expect(201);
+      .expect(200);
 
     // Session A's refresh token is now dead.
     await request(app.getHttpServer())
@@ -174,6 +174,78 @@ describe('AuthController — login/refresh/logout (e2e)', () => {
       .post('/api/v1/auth/refresh')
       .send({ refresh_token: sessionB.refreshToken })
       .expect(200);
+  });
+
+  describe('access tokens end with their session (QA D1)', () => {
+    const me = (token: string) =>
+      request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${token}`);
+
+    it('rejects the access token straight after logout', async () => {
+      const { accessToken } = await registerAndLogin(app, uniqueEmail());
+      await me(accessToken).expect(200);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/logout')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      await me(accessToken).expect(401);
+    });
+
+    it('also rejects an access token issued before the last refresh once the person logs out', async () => {
+      const first = await registerAndLogin(app, uniqueEmail());
+      const rotated = (
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .send({ refresh_token: first.refreshToken })
+          .expect(200)
+      ).body as TokenPair;
+
+      // Both access tokens work while the login is live.
+      await me(first.accessToken).expect(200);
+      await me(rotated.accessToken).expect(200);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/logout')
+        .set('Authorization', `Bearer ${rotated.accessToken}`)
+        .expect(200);
+
+      await me(first.accessToken).expect(401);
+      await me(rotated.accessToken).expect(401);
+    });
+
+    it('rejects the access token once refresh-token reuse kills the session family', async () => {
+      const original = await registerAndLogin(app, uniqueEmail());
+      const rotated = (
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/refresh')
+          .send({ refresh_token: original.refreshToken })
+          .expect(200)
+      ).body as TokenPair;
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .send({ refresh_token: original.refreshToken })
+        .expect(401);
+
+      await me(rotated.accessToken).expect(401);
+    });
+
+    it("leaves the person's other logins working", async () => {
+      const email = uniqueEmail();
+      const a = await registerAndLogin(app, email);
+      const b = await login(app, email);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/logout')
+        .set('Authorization', `Bearer ${a.accessToken}`)
+        .expect(200);
+
+      await me(a.accessToken).expect(401);
+      await me(b.accessToken).expect(200);
+    });
   });
 
   it('throttles rapid failed logins for the same email while leaving a different email unaffected', async () => {
@@ -207,6 +279,6 @@ describe('AuthController — login/refresh/logout (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/login')
       .send({ email: otherEmail, password: VALID_PASSWORD })
-      .expect(201);
+      .expect(200);
   });
 });
