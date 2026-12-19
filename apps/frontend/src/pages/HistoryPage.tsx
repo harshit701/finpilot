@@ -377,6 +377,8 @@ export function HistoryPage() {
         let message = 'That could not be undone. Check your connection and try again.';
         if (err instanceof ApiError && err.status === 410) message = 'The time to undo this has passed.';
         else if (err instanceof ApiError && err.status === 404) message = 'That entry could not be found.';
+        // The entry's import was reversed meanwhile; the server says so plainly.
+        else if (err instanceof ApiError && err.status === 409) message = err.message;
         setToast({ id: ++toastId.current, message });
       });
   };
