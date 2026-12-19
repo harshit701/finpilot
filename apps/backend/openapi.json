@@ -139,20 +139,6 @@
   },
   "openapi": "3.0.0",
   "paths": {
-    "/api/v1/auth/health": {
-      "get": {
-        "operationId": "AuthController_health",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "AuthController_login",

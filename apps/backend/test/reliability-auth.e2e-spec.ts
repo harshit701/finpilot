@@ -13,9 +13,6 @@ const describeDb = enabled ? describe : describe.skip;
  */
 const PUBLIC_ROUTES = new Set([
   'GET /api/v1/health',
-  // Older duplicate of /health from Sprint 0. It also reports NODE_ENV;
-  // listed so the check passes, and flagged for the owner to remove.
-  'GET /api/v1/auth/health',
   'POST /api/v1/auth/register',
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/refresh',

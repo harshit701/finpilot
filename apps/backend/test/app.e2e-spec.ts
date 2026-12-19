@@ -29,15 +29,15 @@ describe('AppModule (e2e)', () => {
     await app.close();
   });
 
-  it('GET /api/v1/auth/health returns 200 with the health payload', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/api/v1/auth/health')
-      .expect(200);
+  it('serves the health check at /api/v1/health only', async () => {
+    // The old /auth/health duplicate also reported NODE_ENV; it is gone.
+    await request(app.getHttpServer()).get('/api/v1/auth/health').expect(404);
 
+    const response = await request(app.getHttpServer()).get('/api/v1/health');
+    expect([200, 503]).toContain(response.status);
     expect(response.body).toEqual(
-      expect.objectContaining({
-        status: 'healthy',
-      }),
+      expect.objectContaining({ status: expect.any(String) }),
     );
+    expect(JSON.stringify(response.body)).not.toContain('environment');
   });
 });

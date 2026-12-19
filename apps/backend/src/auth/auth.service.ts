@@ -60,15 +60,6 @@ export class AuthService {
     private readonly mailService: MailService,
     private readonly authTokens: AuthTokensService,
   ) {}
-  healthCheck() {
-    return {
-      service: this.configService.get<string>('APP_NAME'),
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      environment: this.configService.get<string>('NODE_ENV'),
-    };
-  }
-
   async register(registerUserDto: RegisterUserDto) {
     const { email, password, firstName, lastName } = registerUserDto;
 
