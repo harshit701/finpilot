@@ -108,3 +108,38 @@ describe('buildErrorEnvelope (Story 9.2)', () => {
     expect(Object.keys(body.error).sort()).toEqual(['code', 'message']);
   });
 });
+
+describe('buildErrorEnvelope for body-parser errors (QA D9)', () => {
+  /** The shape http-errors gives body-parser's own failures. */
+  const bodyError = (status: number, type: string) =>
+    Object.assign(new Error('request entity too large'), {
+      status,
+      statusCode: status,
+      expose: true,
+      type,
+    });
+
+  it('answers an oversized body with 413 in the envelope', () => {
+    const { status, body } = buildErrorEnvelope(
+      bodyError(413, 'entity.too.large'),
+    );
+    expect(status).toBe(413);
+    expect(body.error.code).toBe('PAYLOAD_TOO_LARGE');
+    expect(body.error.message).not.toMatch(/entity/);
+  });
+
+  it('answers malformed JSON with 400 and a plain message', () => {
+    const { status, body } = buildErrorEnvelope(
+      bodyError(400, 'entity.parse.failed'),
+    );
+    expect(status).toBe(400);
+    expect(body.error.code).toBe('BAD_REQUEST');
+  });
+
+  it('still hides an unexpected error behind a generic 500', () => {
+    const { status } = buildErrorEnvelope(
+      Object.assign(new Error('db down'), { status: 400 }),
+    );
+    expect(status).toBe(500);
+  });
+});

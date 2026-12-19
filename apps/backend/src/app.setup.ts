@@ -1,0 +1,101 @@
+import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
+
+type Env = Record<string, string | undefined>;
+
+export const API_PREFIX = 'api/v1';
+const DOCS_PATH = `${API_PREFIX}/docs`;
+
+/**
+ * Swagger UI is for building the app, not for its users (Story 9.6): it is
+ * off in production unless ENABLE_API_DOCS=true says otherwise.
+ */
+export function apiDocsEnabled(env: Env): boolean {
+  if (env.ENABLE_API_DOCS !== undefined) return env.ENABLE_API_DOCS === 'true';
+  return env.NODE_ENV !== 'production';
+}
+
+/**
+ * Express's "trust proxy" from TRUST_PROXY: a hop count ("1"), true/false,
+ * or a list of addresses or names Express understands ("loopback"). Unset
+ * means the app is reached directly, so the socket address is the client's.
+ * The per-address rate limits rely on this being right behind a proxy.
+ */
+export function trustProxyValue(
+  raw: string | undefined,
+): boolean | number | string | undefined {
+  const value = raw?.trim();
+  if (!value) return undefined;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value;
+}
+
+/**
+ * Headers every response carries (security pass, QA D12). The API serves
+ * JSON only, so it allows no content and no framing. The docs page, when
+ * it is on, loads its own scripts and is left without a policy.
+ */
+export function securityHeaders(env: Env) {
+  const production = env.NODE_ENV === 'production';
+  return (req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    if (!req.path.startsWith(`/${DOCS_PATH}`)) {
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+    }
+    if (production) {
+      res.setHeader(
+        'Strict-Transport-Security',
+        'max-age=31536000; includeSubDomains',
+      );
+    }
+    next();
+  };
+}
+
+/** Everything main.ts sets on the app, in one place so tests can use it too. */
+export function configureApp(
+  app: NestExpressApplication,
+  env: Env = process.env,
+): void {
+  const trustProxy = trustProxyValue(env.TRUST_PROXY);
+  if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
+  app.disable('x-powered-by');
+  app.use(securityHeaders(env));
+
+  app.setGlobalPrefix(API_PREFIX);
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  if (apiDocsEnabled(env)) {
+    const config = new DocumentBuilder()
+      .setTitle('FinPilot API')
+      .setDescription('The FinPilot API description')
+      .setVersion('1.0')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+        'JWT-auth', // This name is important
+      )
+      .build();
+    const documentFactory = () => SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup(DOCS_PATH, app, documentFactory);
+  }
+}

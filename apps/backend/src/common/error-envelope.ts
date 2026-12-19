@@ -70,11 +70,45 @@ function textOf(response: unknown): string[] {
   return [];
 }
 
+/** What a client error raised below Nest (the body parser) says to a person. */
+const BODY_PROBLEM_MESSAGES: Record<number, string> = {
+  413: 'This request is larger than the server accepts.',
+  415: 'This request is in a format the server does not accept.',
+};
+const BODY_PROBLEM_DEFAULT = 'The request could not be read.';
+
+/**
+ * The status of a client error thrown by Express middleware before Nest
+ * sees the request (for example a body over the size limit). Those are
+ * http-errors objects, not HttpExceptions, and mark themselves safe to
+ * expose. Anything else is not a client error.
+ */
+function bodyProblemStatus(exception: unknown): number | null {
+  if (!exception || typeof exception !== 'object') return null;
+  const e = exception as { status?: unknown; expose?: unknown; type?: unknown };
+  if (e.expose !== true || typeof e.type !== 'string') return null;
+  const status = typeof e.status === 'number' ? e.status : NaN;
+  return status >= 400 && status < 500 ? status : null;
+}
+
 /** Turns anything thrown into the envelope and the status to send it with. */
 export function buildErrorEnvelope(exception: unknown): {
   status: number;
   body: ErrorEnvelope;
 } {
+  const bodyStatus = bodyProblemStatus(exception);
+  if (bodyStatus !== null) {
+    return {
+      status: bodyStatus,
+      body: {
+        error: {
+          code: CODES[bodyStatus] ?? 'BAD_REQUEST',
+          message: BODY_PROBLEM_MESSAGES[bodyStatus] ?? BODY_PROBLEM_DEFAULT,
+        },
+      },
+    };
+  }
+
   if (!(exception instanceof HttpException)) {
     return {
       status: 500,
