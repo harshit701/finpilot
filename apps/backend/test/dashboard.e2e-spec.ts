@@ -65,7 +65,7 @@ describeDb('Dashboard (e2e, real test database)', () => {
     const res = await http()
       .post('/api/v1/auth/login')
       .send({ email, password: PASSWORD })
-      .expect(201);
+      .expect(200);
     const { accessToken } = res.body as { accessToken: string };
     const user = await prisma.user.findUnique({ where: { email } });
     const auth = { Authorization: `Bearer ${accessToken}` };

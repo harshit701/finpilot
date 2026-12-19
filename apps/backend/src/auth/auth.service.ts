@@ -179,7 +179,9 @@ export class AuthService {
   }
 
   async logout(sessionId: string) {
-    await this.sessionsService.revokeOne(sessionId);
+    // The whole login goes, not only its newest row: an access token issued
+    // before the last refresh carries an older row's id and must stop too.
+    await this.sessionsService.revokeFamilyOf(sessionId);
 
     return {
       message: 'Logged out successfully',

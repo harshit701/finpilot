@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -27,6 +28,7 @@ describe('AuthController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       imports: [
+        ConfigModule.forRoot({ ignoreEnvFile: true }),
         ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 4 }]),
       ],
       controllers: [AuthController],
