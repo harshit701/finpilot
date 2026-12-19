@@ -135,6 +135,63 @@ describeDb('Concept education and essentials (e2e, real test database)', () => {
       );
     });
 
+    it('uses what the person declared: savings, cover and regular payments (QA D7, 4.1-4.3, 7.4)', async () => {
+      const u = await user();
+      for (const back of [3, 2, 1]) {
+        await addTxn(prisma, u.userId, 4_000_000, day(monthStart(back), 5));
+      }
+      await prisma.user.update({
+        where: { id: u.userId },
+        data: { monthlyIncomeMinor: 10_000_000 },
+      });
+      await http()
+        .patch('/api/v1/declaration')
+        .set(u.auth)
+        .send({
+          savedMinor: 12_000_000,
+          healthCover: 'YES',
+          termCover: 'UNSURE',
+        })
+        .expect(200);
+      await http()
+        .post('/api/v1/declaration/obligations')
+        .set(u.auth)
+        .send({ name: 'Rent', amountMinor: 2_500_000 })
+        .expect(201);
+
+      const buffer = await read(u.auth, 'essential.emergency_buffer');
+      expect(buffer).toContain(
+        'The savings you added, ₹1,20,000, would cover about 3.0 months',
+      );
+      expect(await read(u.auth, 'essential.health_cover')).toContain(
+        'You said you have health cover.',
+      );
+      expect(await read(u.auth, 'essential.term_cover')).toContain(
+        'You said you are not sure whether you have it.',
+      );
+      expect(await read(u.auth, 'concept.obligation')).toContain(
+        'The regular payments you listed add up to ₹25,000 a month, which is 25%',
+      );
+      for (const key of [
+        'essential.emergency_buffer',
+        'essential.health_cover',
+        'essential.term_cover',
+        'concept.obligation',
+      ]) {
+        expect(lintTone(await read(u.auth, key))).toEqual([]);
+      }
+
+      // Changing an answer changes the explanation straight away (4.2).
+      await http()
+        .patch('/api/v1/declaration')
+        .set(u.auth)
+        .send({ healthCover: 'NO' })
+        .expect(200);
+      expect(await read(u.auth, 'essential.health_cover')).toContain(
+        'You said you do not have health cover.',
+      );
+    });
+
     it('gives the general form, with an illustration, when nothing is known', async () => {
       const u = await user();
       const text = await read(u.auth, 'essential.emergency_buffer');
