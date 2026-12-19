@@ -82,20 +82,25 @@ export function configureApp(
   );
 
   if (apiDocsEnabled(env)) {
-    const config = new DocumentBuilder()
-      .setTitle('FinPilot API')
-      .setDescription('The FinPilot API description')
-      .setVersion('1.0')
-      .addBearerAuth(
-        {
-          type: 'http',
-          scheme: 'bearer',
-          bearerFormat: 'JWT',
-        },
-        'JWT-auth', // This name is important
-      )
-      .build();
-    const documentFactory = () => SwaggerModule.createDocument(app, config);
+    const documentFactory = () =>
+      SwaggerModule.createDocument(app, apiDocumentConfig());
     SwaggerModule.setup(DOCS_PATH, app, documentFactory);
   }
+}
+
+/** The OpenAPI description, shared with the API contract test. */
+export function apiDocumentConfig() {
+  return new DocumentBuilder()
+    .setTitle('FinPilot API')
+    .setDescription('The FinPilot API description')
+    .setVersion('1.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+      'JWT-auth', // This name is important
+    )
+    .build();
 }

@@ -58,3 +58,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 /generated/prisma
 
 src/generated/
+
+# Mutation testing (npm run test:mutation)
+/reports
+.stryker-tmp

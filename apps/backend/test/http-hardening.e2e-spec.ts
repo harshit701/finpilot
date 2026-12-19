@@ -33,9 +33,11 @@ describe('HTTP hardening (e2e)', () => {
     });
 
     it('sends security headers and does not advertise Express (D12)', async () => {
+      // The in-memory database cannot answer the health probe, so this may
+      // be 503; the headers are what is checked here.
       const res = await request(app.getHttpServer())
-        .get('/api/v1/auth/health')
-        .expect(200);
+        .get('/api/v1/health')
+        .expect((r) => expect([200, 503]).toContain(r.status));
       expect(res.headers['x-powered-by']).toBeUndefined();
       expect(res.headers['x-content-type-options']).toBe('nosniff');
       expect(res.headers['x-frame-options']).toBe('DENY');

@@ -19,7 +19,6 @@ const SRC = join(__dirname, '..');
 
 /** Routes that are public by design, as "METHOD /path". */
 const PUBLIC = new Set([
-  'GET /auth/health',
   'POST /auth/register',
   'POST /auth/login',
   'POST /auth/refresh',
