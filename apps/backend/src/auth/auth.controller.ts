@@ -37,11 +37,6 @@ import { TokenPairDto } from './dto/token-pair.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Get('health')
-  health() {
-    return this.authService.healthCheck();
-  }
-
   @UseGuards(IpRateLimitGuard)
   @IpRateLimited({
     name: 'register',

@@ -8,7 +8,6 @@ import type { RequestUser } from './types/authenticated-user.type';
 describe('AuthController', () => {
   let controller: AuthController;
   let authService: {
-    healthCheck: jest.Mock;
     register: jest.Mock;
     login: jest.Mock;
     logout: jest.Mock;
@@ -18,7 +17,6 @@ describe('AuthController', () => {
 
   beforeEach(async () => {
     authService = {
-      healthCheck: jest.fn(),
       register: jest.fn(),
       login: jest.fn(),
       logout: jest.fn(),
