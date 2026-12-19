@@ -1,0 +1,2477 @@
+{
+  "components": {
+    "schemas": {
+      "AcceptConsentDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "AssignGroupDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "BulkDuplicatesDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ConfirmFactsDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ConfirmResetDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateCategoryDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateGoalDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateObligationDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateTransactionDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "DashboardQueryDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "DeleteAccountDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "DismissObservationDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "LoginUserDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "MappingBodyDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "PatchRowDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RefreshTokenDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RegisterUserDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RequestResetDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ReverseDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "TokenDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "TokenPairDto": {
+        "properties": {
+          "accessToken": {
+            "description": "Short-lived access token (JWT). Use as Bearer for authenticated requests.",
+            "type": "string"
+          },
+          "refreshToken": {
+            "description": "Long-lived refresh token (JWT). Rotate via POST /auth/refresh. The presented refresh token is invalidated on use.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ],
+        "type": "object"
+      },
+      "UpdateCategoryDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateDeclarationDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateGoalDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateObligationDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateProfileDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateTransactionDto": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "JWT-auth": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {},
+    "description": "The FinPilot API description",
+    "title": "FinPilot API",
+    "version": "1.0"
+  },
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/auth/health": {
+      "get": {
+        "operationId": "AuthController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginUserDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "description": "Exchanges a valid refresh token for a new access + refresh token pair. The presented refresh token is invalidated; the new refresh token must be used subsequently.",
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            },
+            "description": "New token pair."
+          },
+          "401": {
+            "description": "Refresh token is invalid, expired, or rotated out."
+          }
+        },
+        "summary": "Rotate refresh token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterUserDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/reset/confirm": {
+      "post": {
+        "operationId": "AuthController_confirmReset",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmResetDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/reset/request": {
+      "post": {
+        "operationId": "AuthController_requestReset",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestResetDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify": {
+      "post": {
+        "operationId": "AuthController_verify",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify/resend": {
+      "post": {
+        "operationId": "AuthController_resendVerification",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "operationId": "CategoriesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      },
+      "post": {
+        "operationId": "CategoriesController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/api/v1/categories/restore-defaults": {
+      "post": {
+        "operationId": "CategoriesController_restoreDefaults",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/api/v1/categories/{id}": {
+      "delete": {
+        "operationId": "CategoriesController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      },
+      "patch": {
+        "operationId": "CategoriesController_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/api/v1/completeness": {
+      "get": {
+        "operationId": "CompletenessController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Completeness"
+        ]
+      }
+    },
+    "/api/v1/completeness/dismiss": {
+      "post": {
+        "operationId": "CompletenessController_dismiss",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardQueryDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Completeness"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "operationId": "DashboardController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/api/v1/declaration": {
+      "get": {
+        "operationId": "DeclarationController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      },
+      "patch": {
+        "operationId": "DeclarationController_update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDeclarationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      }
+    },
+    "/api/v1/declaration/confirm": {
+      "post": {
+        "operationId": "DeclarationController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmFactsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      }
+    },
+    "/api/v1/declaration/obligations": {
+      "post": {
+        "operationId": "DeclarationController_addObligation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateObligationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      }
+    },
+    "/api/v1/declaration/obligations/{id}": {
+      "delete": {
+        "operationId": "DeclarationController_removeObligation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      },
+      "patch": {
+        "operationId": "DeclarationController_updateObligation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateObligationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      }
+    },
+    "/api/v1/declaration/offer/dismiss": {
+      "post": {
+        "operationId": "DeclarationController_dismissOffer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      }
+    },
+    "/api/v1/declaration/staleness/dismiss": {
+      "post": {
+        "operationId": "DeclarationController_dismissStaleness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Declaration"
+        ]
+      }
+    },
+    "/api/v1/education": {
+      "get": {
+        "operationId": "EducationController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Education"
+        ]
+      }
+    },
+    "/api/v1/education/{contentKey}": {
+      "get": {
+        "operationId": "EducationController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Education"
+        ]
+      }
+    },
+    "/api/v1/education/{contentKey}/dismiss": {
+      "post": {
+        "operationId": "EducationController_dismiss",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Education"
+        ]
+      }
+    },
+    "/api/v1/goals": {
+      "get": {
+        "operationId": "GoalsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Goals"
+        ]
+      },
+      "post": {
+        "operationId": "GoalsController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGoalDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}": {
+      "delete": {
+        "operationId": "GoalsController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Goals"
+        ]
+      },
+      "get": {
+        "operationId": "GoalsController_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Goals"
+        ]
+      },
+      "patch": {
+        "operationId": "GoalsController_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGoalDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/explore": {
+      "get": {
+        "operationId": "GoalsController_explore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The application and database are reachable."
+          },
+          "503": {
+            "description": "The database cannot be reached."
+          }
+        },
+        "summary": "Application and database reachability",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/imports": {
+      "get": {
+        "operationId": "ImportsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      },
+      "post": {
+        "operationId": "ImportsController_upload",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/limits": {
+      "get": {
+        "operationId": "ImportsController_limits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}": {
+      "delete": {
+        "operationId": "ImportsController_discard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      },
+      "get": {
+        "operationId": "ImportsController_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/commit": {
+      "post": {
+        "operationId": "ImportsController_commit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/duplicates/bulk": {
+      "post": {
+        "operationId": "ImportsController_bulkDuplicates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDuplicatesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/groups": {
+      "get": {
+        "operationId": "ImportsController_groups",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/groups/accept-suggestions": {
+      "post": {
+        "operationId": "ImportsController_acceptSuggestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/groups/assign": {
+      "post": {
+        "operationId": "ImportsController_assignGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignGroupDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/mapping": {
+      "put": {
+        "operationId": "ImportsController_confirmMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingBodyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/mapping/preview": {
+      "post": {
+        "operationId": "ImportsController_previewMapping",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingBodyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/preview": {
+      "get": {
+        "operationId": "ImportsController_preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/reversal": {
+      "get": {
+        "operationId": "ImportsController_reversal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/reverse": {
+      "post": {
+        "operationId": "ImportsController_reverse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/rows": {
+      "get": {
+        "operationId": "ImportsController_listRows",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/{id}/rows/{rowId}": {
+      "patch": {
+        "operationId": "ImportsController_patchRow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rowId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchRowDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/observations": {
+      "get": {
+        "operationId": "ObservationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Observations"
+        ]
+      }
+    },
+    "/api/v1/observations/dismissals": {
+      "post": {
+        "operationId": "ObservationsController_dismiss",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissObservationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Observations"
+        ]
+      }
+    },
+    "/api/v1/transactions": {
+      "get": {
+        "operationId": "TransactionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Transactions"
+        ]
+      },
+      "post": {
+        "operationId": "TransactionsController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransactionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/suggestions": {
+      "get": {
+        "operationId": "TransactionsController_suggestions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/{id}": {
+      "delete": {
+        "operationId": "TransactionsController_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Transactions"
+        ]
+      },
+      "patch": {
+        "operationId": "TransactionsController_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTransactionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/{id}/restore": {
+      "post": {
+        "operationId": "TransactionsController_restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/users/me": {
+      "delete": {
+        "operationId": "PrivacyController_remove",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Privacy"
+        ]
+      },
+      "get": {
+        "operationId": "UsersController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/me/consent": {
+      "get": {
+        "operationId": "PrivacyController_consent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Privacy"
+        ]
+      },
+      "post": {
+        "operationId": "PrivacyController_accept",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptConsentDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Privacy"
+        ]
+      }
+    },
+    "/api/v1/users/me/export": {
+      "get": {
+        "operationId": "PrivacyController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Privacy"
+        ]
+      }
+    }
+  },
+  "servers": [],
+  "tags": [],
+  "x-request-rules": {
+    "AcceptConsentDto": {
+      "version": [
+        "CustomConstraint"
+      ]
+    },
+    "AssignGroupDto": {
+      "categoryId": [
+        "CustomConstraint",
+        "isOptional"
+      ],
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]"
+      ],
+      "groupKey": [
+        "CustomConstraint",
+        "CustomConstraint 200"
+      ]
+    },
+    "BulkDuplicatesDto": {
+      "action": [
+        "CustomConstraint [\"skip_all\",\"add_all\"]"
+      ],
+      "from": [
+        "CalendarDate",
+        "isOptional"
+      ],
+      "to": [
+        "CalendarDate",
+        "isOptional"
+      ]
+    },
+    "ConfirmFactsDto": {
+      "facts": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 4",
+        "CustomConstraint [\"healthCover\",\"termCover\",\"savedMinor\",\"obligations\"] (each)"
+      ]
+    },
+    "ConfirmResetDto": {
+      "password": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint /[0-9]/",
+        "CustomConstraint /[A-Z]/",
+        "CustomConstraint /[^A-Za-z0-9]/",
+        "CustomConstraint /[a-z]/",
+        "CustomConstraint 10",
+        "CustomConstraint 64"
+      ],
+      "token": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 256"
+      ]
+    },
+    "ContentKeyParams": {
+      "contentKey": [
+        "CustomConstraint /^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$/"
+      ]
+    },
+    "CreateCategoryDto": {
+      "colour": [
+        "CustomConstraint /^#[0-9a-fA-F]{6}$/",
+        "isOptional"
+      ],
+      "icon": [
+        "CustomConstraint",
+        "CustomConstraint 16",
+        "isOptional"
+      ],
+      "name": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 40"
+      ],
+      "type": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\",\"INVESTING\",\"TRANSFER\"]"
+      ]
+    },
+    "CreateGoalDto": {
+      "name": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 60"
+      ],
+      "note": [
+        "CustomConstraint",
+        "CustomConstraint 200",
+        "isOptional"
+      ],
+      "savedAmountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "targetAmountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 10000000000000"
+      ],
+      "targetDate": [
+        "TargetDateConstraint",
+        "isOptional"
+      ]
+    },
+    "CreateObligationDto": {
+      "amountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 10000000000000"
+      ],
+      "name": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 40"
+      ]
+    },
+    "CreateTransactionDto": {
+      "amountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 10000000000000"
+      ],
+      "categoryId": [
+        "CustomConstraint",
+        "isOptional"
+      ],
+      "clientRequestId": [
+        "CustomConstraint",
+        "CustomConstraint 64",
+        "isOptional"
+      ],
+      "date": [
+        "TransactionDateConstraint",
+        "isOptional"
+      ],
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]"
+      ],
+      "note": [
+        "CustomConstraint",
+        "CustomConstraint 200",
+        "isOptional"
+      ]
+    },
+    "DashboardQueryDto": {
+      "anchor": [
+        "AnchorDateConstraint",
+        "isOptional"
+      ],
+      "period": [
+        "CustomConstraint [\"week\",\"month\",\"year\"]"
+      ]
+    },
+    "DeleteAccountDto": {
+      "confirmation": [
+        "CustomConstraint"
+      ]
+    },
+    "DeleteCategoryQueryDto": {
+      "reassignTo": [
+        "CustomConstraint",
+        "isOptional"
+      ],
+      "uncategorise": [
+        "CustomConstraint",
+        "isOptional"
+      ]
+    },
+    "DismissObservationDto": {
+      "observationKey": [
+        "CustomConstraint",
+        "CustomConstraint /^(category_shift|logged_low|one_off|surplus_direction|weekday)(:[A-Za-z0-9_-]+){1,5}$/",
+        "CustomConstraint 160"
+      ]
+    },
+    "ExploreGoalQueryDto": {
+      "changeMinor": [
+        "CustomConstraint",
+        "CustomConstraint -10000000000000",
+        "CustomConstraint 10000000000000"
+      ]
+    },
+    "ExportQueryDto": {
+      "format": [
+        "CustomConstraint [\"json\",\"csv\"]",
+        "isOptional"
+      ]
+    },
+    "GroupsQueryDto": {
+      "page": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "isOptional"
+      ],
+      "pageSize": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 100000",
+        "isOptional"
+      ]
+    },
+    "ListTransactionsQueryDto": {
+      "categoryId": [
+        "CustomConstraint",
+        "isOptional"
+      ],
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]",
+        "isOptional"
+      ],
+      "from": [
+        "FilterDateConstraint",
+        "isOptional"
+      ],
+      "kind": [
+        "CustomConstraint [\"spending\",\"income\",\"investing\",\"transfer\"]",
+        "isOptional"
+      ],
+      "maxAmountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "minAmountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "page": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "isOptional"
+      ],
+      "pageSize": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 100",
+        "isOptional"
+      ],
+      "q": [
+        "CustomConstraint",
+        "CustomConstraint 100",
+        "isOptional"
+      ],
+      "sort": [
+        "CustomConstraint [\"date_desc\",\"date_asc\",\"amount_desc\",\"amount_asc\"]",
+        "isOptional"
+      ],
+      "to": [
+        "FilterDateConstraint",
+        "isOptional"
+      ],
+      "uncategorised": [
+        "CustomConstraint",
+        "isOptional"
+      ]
+    },
+    "LoginUserDto": {
+      "email": [
+        "CustomConstraint",
+        "CustomConstraint"
+      ],
+      "password": [
+        "CustomConstraint",
+        "CustomConstraint 64",
+        "CustomConstraint 8"
+      ]
+    },
+    "MappingBodyDto": {
+      "mapping": [
+        "CustomConstraint",
+        "nestedValidation"
+      ]
+    },
+    "MappingDto": {
+      "amount": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 99",
+        "isOptional"
+      ],
+      "amountMode": [
+        "CustomConstraint [\"signed\",\"split\",\"indicator\"]"
+      ],
+      "credit": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 99",
+        "isOptional"
+      ],
+      "date": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 99",
+        "isOptional"
+      ],
+      "dateFormat": [
+        "CustomConstraint [\"YMD\",\"DMY\",\"MDY\",\"DMY_TEXT\",\"MDY_TEXT\",\"YYYYMMDD\",\"SERIAL\"]",
+        "isOptional"
+      ],
+      "debit": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 99",
+        "isOptional"
+      ],
+      "description": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 99",
+        "isOptional"
+      ],
+      "indicator": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 99",
+        "isOptional"
+      ],
+      "negativeMeans": [
+        "CustomConstraint [\"out\",\"in\"]"
+      ],
+      "reference": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 99",
+        "isOptional"
+      ]
+    },
+    "PatchRowDto": {
+      "amount": [
+        "CustomConstraint",
+        "CustomConstraint 40",
+        "isOptional"
+      ],
+      "categoryId": [
+        "CustomConstraint",
+        "isOptional"
+      ],
+      "date": [
+        "CalendarDate",
+        "isOptional"
+      ],
+      "description": [
+        "CustomConstraint",
+        "CustomConstraint 1000",
+        "isOptional"
+      ],
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]",
+        "isOptional"
+      ],
+      "excluded": [
+        "CustomConstraint",
+        "isOptional"
+      ],
+      "notDuplicate": [
+        "CustomConstraint",
+        "isOptional"
+      ]
+    },
+    "RefreshTokenDto": {
+      "refresh_token": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 20"
+      ]
+    },
+    "RegisterUserDto": {
+      "email": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 254"
+      ],
+      "firstName": [
+        "CustomConstraint",
+        "CustomConstraint /^[\\p{L}\\p{M}\\s'-]+$/u",
+        "CustomConstraint 50",
+        "isOptional"
+      ],
+      "lastName": [
+        "CustomConstraint",
+        "CustomConstraint /^[\\p{L}\\p{M}\\s'-]+$/u",
+        "CustomConstraint 50",
+        "isOptional"
+      ],
+      "password": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint /[0-9]/",
+        "CustomConstraint /[A-Z]/",
+        "CustomConstraint /[^A-Za-z0-9]/",
+        "CustomConstraint /[a-z]/",
+        "CustomConstraint 10",
+        "CustomConstraint 64"
+      ]
+    },
+    "RequestResetDto": {
+      "email": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 254"
+      ]
+    },
+    "ReverseDto": {
+      "acknowledgeEdited": [
+        "CustomConstraint",
+        "isOptional"
+      ]
+    },
+    "RowsQueryDto": {
+      "page": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "isOptional"
+      ],
+      "pageSize": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 200",
+        "isOptional"
+      ],
+      "view": [
+        "CustomConstraint [\"all\",\"attention\",\"duplicates\",\"excluded\",\"ready\",\"import\"]",
+        "isOptional"
+      ]
+    },
+    "SuggestionsQueryDto": {
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]",
+        "isOptional"
+      ]
+    },
+    "TokenDto": {
+      "token": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 256"
+      ]
+    },
+    "UpdateCategoryDto": {
+      "colour": [
+        "CustomConstraint /^#[0-9a-fA-F]{6}$/",
+        "isOptional"
+      ],
+      "icon": [
+        "CustomConstraint",
+        "CustomConstraint 16",
+        "isOptional"
+      ],
+      "name": [
+        "CustomConstraint",
+        "CustomConstraint",
+        "CustomConstraint 40",
+        "isOptional"
+      ]
+    },
+    "UpdateDeclarationDto": {
+      "healthCover": [
+        "CustomConstraint [\"YES\",\"NO\",\"UNSURE\"]",
+        "isOptional"
+      ],
+      "obligationsNone": [
+        "CustomConstraint true",
+        "isOptional"
+      ],
+      "savedMinor": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "termCover": [
+        "CustomConstraint [\"YES\",\"NO\",\"UNSURE\"]",
+        "isOptional"
+      ]
+    },
+    "UpdateGoalDto": {
+      "name": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 60",
+        "isOptional"
+      ],
+      "note": [
+        "CustomConstraint",
+        "CustomConstraint 200",
+        "isOptional"
+      ],
+      "savedAmountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "status": [
+        "CustomConstraint [\"ACTIVE\",\"COMPLETED\",\"ABANDONED\"]",
+        "isOptional"
+      ],
+      "targetAmountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "targetDate": [
+        "TargetDateConstraint",
+        "isOptional"
+      ]
+    },
+    "UpdateObligationDto": {
+      "amountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "name": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 40",
+        "isOptional"
+      ]
+    },
+    "UpdateProfileDto": {
+      "currentPassword": [
+        "CustomConstraint",
+        "CustomConstraint 64",
+        "conditionalValidation"
+      ],
+      "dependants": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 20",
+        "isOptional"
+      ],
+      "email": [
+        "CustomConstraint",
+        "CustomConstraint 254",
+        "isOptional"
+      ],
+      "firstName": [
+        "CustomConstraint",
+        "CustomConstraint /^[\\p{L}\\p{M}\\s'-]+$/u",
+        "CustomConstraint 50",
+        "isOptional"
+      ],
+      "incomeRegularity": [
+        "CustomConstraint [\"REGULAR\",\"IRREGULAR\"]",
+        "isOptional"
+      ],
+      "lastName": [
+        "CustomConstraint",
+        "CustomConstraint /^[\\p{L}\\p{M}\\s'-]+$/u",
+        "CustomConstraint 50",
+        "isOptional"
+      ],
+      "monthlyIncomeMinor": [
+        "CustomConstraint",
+        "CustomConstraint 0",
+        "CustomConstraint 1000000000",
+        "isOptional"
+      ]
+    },
+    "UpdateTransactionDto": {
+      "amountMinor": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 10000000000000",
+        "isOptional"
+      ],
+      "categoryId": [
+        "CustomConstraint",
+        "isOptional"
+      ],
+      "date": [
+        "TransactionDateConstraint",
+        "isOptional"
+      ],
+      "note": [
+        "CustomConstraint",
+        "CustomConstraint 200",
+        "isOptional"
+      ]
+    }
+  }
+}

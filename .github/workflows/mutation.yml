@@ -1,0 +1,46 @@
+name: Mutation testing
+
+# On demand only: it takes a few minutes and its score is a guide, not a gate.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Stryker on money and auth code
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/backend
+    env:
+      NODE_ENV: test
+      APP_NAME: FinPilot
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finpilot_test
+      BCRYPT_SALT_ROUNDS: 10
+      JWT_ACCESS_SECRET: ci-access-secret-not-used-anywhere-else
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_SECRET: ci-refresh-secret-not-used-anywhere-else
+      JWT_REFRESH_EXPIRES_IN: 7d
+      ENFORCE_EMAIL_VERIFICATION: false
+      APP_BASE_URL: http://localhost:5173
+      LOG_LEVEL: warn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/backend/package-lock.json
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run test:mutation
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: apps/backend/reports/mutation
+          retention-days: 14
