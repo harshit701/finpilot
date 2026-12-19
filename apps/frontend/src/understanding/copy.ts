@@ -31,10 +31,10 @@ export const COPY = {
   helpOut: 'What does Out mean?',
   helpDifference: 'What does Difference mean?',
   helpBreakdown: 'What do the shares mean?',
-  helpInvesting: 'What does put into investing mean?',
+  helpInvesting: 'How is investing shown here?',
   helpTransfers: 'What does moved between accounts mean?',
-  putIntoInvesting: 'Money into investing',
-  takenOutOfInvesting: 'Money out of investing',
+  putIntoInvesting: 'Went into investing',
+  takenOutOfInvesting: 'Came out of investing',
   keptAsCash: 'Kept as cash',
   helpComparison: 'How comparisons work',
 

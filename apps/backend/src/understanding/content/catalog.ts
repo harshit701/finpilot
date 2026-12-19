@@ -34,12 +34,12 @@ export const CATALOG: CatalogEntry[] = [
   // ---------------------------------------------------------------------
   {
     key: 'essential.emergency_buffer',
-    version: 1,
+    version: 2,
     title: 'Emergency savings',
     summary: 'Money kept aside for surprises',
     group: 'essentials',
     sortOrder: 10,
-    template: `An emergency buffer is money set aside for things that cannot be planned, such as a repair, a medical bill or a gap in income. People usually describe it as a number of months of everyday spending, because the right amount depends on how much a person spends each month.
+    template: `An emergency buffer is money set aside for things that cannot be planned, such as a repair, a medical bill or a gap in income. People usually describe it as a number of months of everyday spending, because a month of spending is a different amount for every household.
 
 {{#if usualExpense}}Your usual month of spending is about {{usualExpense:money}}. One month of that is {{usualExpense:money}}, three months is {{usualExpense3:money}} and six months is {{usualExpense6:money}}.{{else}}As an illustration, a person who spends ₹40,000 a month would describe three months as ₹1,20,000.{{/if}}
 
@@ -49,33 +49,33 @@ A person with no savings recorded and a person with a large buffer are looking a
   },
   {
     key: 'essential.health_cover',
-    version: 1,
+    version: 2,
     title: 'Health insurance',
     summary: 'What it pays for',
     group: 'essentials',
     sortOrder: 20,
-    template: `Health insurance pays for medical care, either through a policy a person buys or one that comes with their employer. It exists for a large, unplanned hospital bill, which can be one of the larger costs a household meets unexpectedly.
+    template: `Health insurance pays some or all of the cost of hospital treatment, up to a limit called the sum insured. A person can buy a policy, or have one through an employer. It exists for a large, unplanned hospital bill, which can be one of the larger costs a household meets unexpectedly.
 
-People often think about the amount of cover in terms of what hospital care costs in the city they live in, and whether a policy from an employer carries on if the job changes.
+People often think about the sum insured in terms of what hospital care costs in the city they live in, who in the family the policy covers, and whether a policy from an employer carries on if the job changes.
 
 {{#if healthYes}}You said you have health cover. This explains what it is for, and can sit beside the details of your own policy.{{/if}}{{#if healthNo}}You said you do not have health cover. This explains what it is and what it pays for.{{/if}}{{#if healthUnsure}}You said you are not sure whether you have it. A policy document, or the benefits page of an employer, shows whether there is one.{{/if}}`,
   },
   {
     key: 'essential.term_cover',
-    version: 1,
+    version: 2,
     title: 'Term life insurance',
     summary: 'Who it is for',
     group: 'essentials',
     sortOrder: 30,
-    template: `Term life insurance pays a fixed amount to a person's family if the person dies within a set number of years. It is designed for situations where other people rely on someone's income.
+    template: `Term life insurance pays a fixed amount, chosen when the policy is bought, to the people a person names if that person dies within the policy's term, a set number of years. If the term ends first, it pays nothing. It is designed for situations where other people rely on someone's income.
 
-{{#if dependantsText}}You said {{dependantsText}} on your income, which is the situation this cover is designed for.{{/if}}{{#if noDependants}}You said nobody depends on your income. In that case this cover answers a question that may not apply, and for many people it does not. It is here as background.{{/if}}{{#if noDependantsAnswer}}Whether anyone depends on a person's income is the main thing that changes the question.{{/if}}
+{{#if dependantsText}}You said {{dependantsText}} on your income, which is the situation this cover is designed for.{{/if}}{{#if noDependants}}You said nobody depends on your income. Term cover exists for people whose income others rely on, so for you this is background.{{/if}}{{#if noDependantsAnswer}}Whether anyone depends on a person's income is the main thing that changes the question.{{/if}}
 
 {{#if termYes}}You said you have term cover. This explains what kind of cover it is.{{/if}}{{#if termUnsure}}You said you are not sure whether you have it. A policy document or an employer benefits page shows whether there is one.{{/if}}`,
   },
   {
     key: 'essential.beyond_the_basics',
-    version: 1,
+    version: 2,
     title: 'Beyond the basics',
     summary: 'Investing described as ideas, not products',
     group: 'essentials',
@@ -84,7 +84,9 @@ People often think about the amount of cover in terms of what hospital care cost
 
 Each type behaves differently. Some move up and down more, some move less, and they differ in how quickly money can be taken back out. People weigh these differences against how long they expect to leave the money alone.
 
-FinPilot describes these ideas and goes no further. It does not point to specific products, and there is no set order in which people come to any of this.`,
+FinPilot describes these ideas and goes no further. It does not point to specific products, and there is no set order in which people come to any of this.
+
+If you record money going into or coming out of investing, Home shows it as a separate line. FinPilot keeps the amounts you enter and nothing more: it does not know what any investment is worth now.`,
   },
 
   // ---------------------------------------------------------------------
@@ -92,12 +94,14 @@ FinPilot describes these ideas and goes no further. It does not point to specifi
   // ---------------------------------------------------------------------
   {
     key: 'concept.money_in',
-    version: 1,
+    version: 2,
     title: 'Money in',
-    summary: 'Everything that came to you in a period',
+    summary: 'Income that came to you in a period',
     group: 'concepts',
     sortOrder: 10,
-    template: `Money in is everything that came to you during the period you are looking at, such as salary, business income or any other money received.
+    template: `Money in, shown as In on Home, is the income that came to you during the period you are looking at, such as salary, business income or other money received. It counts entries in Income categories, and money-in entries with no category.
+
+Money taken back out of investing, and money moved in from another of your own accounts, are not counted here. That money was already yours, so counting it again would make income look larger than it was.
 
 {{#if refIncome}}In {{refMonth}}, {{refIncome:money}} came in.{{else}}Once income has been recorded for a period, your own figure appears here.{{/if}}
 
@@ -105,64 +109,68 @@ The figure counts entries by the date they carry, so money that arrives in one m
   },
   {
     key: 'concept.money_out',
-    version: 1,
+    version: 2,
     title: 'Money out',
-    summary: 'Everything you paid out in a period',
+    summary: 'What you spent in a period',
     group: 'concepts',
     sortOrder: 20,
-    template: `Money out is everything paid out during the period, including rent, bills and everyday purchases. Entries without a category are included, so the total always covers everything recorded.
+    template: `Money out, shown as Out on Home, is the money spent during the period, such as rent, bills and everyday purchases. It counts entries in Spending categories, and money-out entries with no category, so spending that has not been given a category is still included.
 
-{{#if refExpense}}In {{refMonth}}, {{refExpense:money}} went out.{{else}}Once spending has been recorded for a period, your own figure appears here.{{/if}}`,
+Money put into investing, and money moved between your own accounts such as a card bill payment, are not counted here. Each is shown on its own line instead, so the same money is never counted twice.
+
+{{#if refExpense}}In {{refMonth}}, {{refExpense:money}} was spent.{{else}}Once spending has been recorded for a period, your own figure appears here.{{/if}}`,
   },
   {
     key: 'concept.surplus',
-    version: 1,
-    title: 'Money left over',
-    summary: 'Money in minus money out',
+    version: 2,
+    title: 'Difference',
+    summary: 'Money in minus money spent',
     group: 'concepts',
     sortOrder: 30,
-    template: `Money left over is the difference between the money that came in and the money that went out in a period. It is plain subtraction: money in, minus money out. Some people call it a surplus.
+    template: `Difference is the money that came in, minus the money spent, in a period. It is plain subtraction. The goals screens call the same figure money left.
 
-{{#if refMonth}}In {{refMonth}}, {{refIn:money}} came in and {{refOut:money}} went out, which leaves {{refLeft:money}}.{{/if}} {{#if refLeftNegative}}That means more went out than came in during that month. Large one-off costs, and income that arrives in a different month from the spending it covers, can both do this.{{/if}}{{#if refLeftZero}}That means the two were equal that month.{{/if}}
+{{#if refMonth}}In {{refMonth}}, {{refIn:money}} came in and {{refOut:money}} was spent, which leaves {{refLeft:money}}.{{/if}} {{#if refLeftNegative}}That means more was spent than came in during that month. Large one-off costs, and income that arrives in a different month from the spending it covers, can both do this.{{/if}}{{#if refLeftZero}}That means the two were equal that month.{{/if}}
+
+Money put into investing is not taken off the Difference. Home shows how much of the Difference went into investing and how much was kept as cash.
 
 The figure moves from one period to the next. One month with a large bill can change it, so a single period on its own says little about the next.`,
   },
   {
     key: 'concept.investing',
-    version: 1,
-    title: 'Money put into investing',
-    summary: 'Money moved into investing, counted on its own',
+    version: 2,
+    title: 'Investing in your figures',
+    summary: 'How money into and out of investing is shown',
     group: 'concepts',
     sortOrder: 35,
-    template: `The amount put into investing is money moved out of your accounts to be held rather than spent. It is counted on its own, so it is not part of money out.
+    template: `Money that goes into investing has left your accounts, but it has not been spent, so it is counted on its own and not as Out. The same goes the other way: money taken back out of investing is not counted as In.
 
-Difference is money in, minus money out. The amount put into investing is how much of that Difference went into investing during the period, and kept as cash is the part that stayed. If more was taken out of investing than was put in, the figure is described as taken out.
+Under the Difference, Home shows how that money was used. Went into investing is the money put into investing during the period, minus anything taken back out. Kept as cash is the rest of the Difference. If more came out of investing than went in, the line reads Came out of investing instead.
 
-FinPilot records only the amounts you enter. It does not show what anything is worth or how it has done.`,
+FinPilot counts only the amounts you enter, in your Investing categories. It does not know what anything is worth now or how it has done, and it does not suggest where money could go.`,
   },
   {
     key: 'concept.transfers',
-    version: 1,
+    version: 2,
     title: 'Moved between accounts',
     summary: 'Money shifted between your own accounts, not counted',
     group: 'concepts',
     sortOrder: 36,
-    template: `Moved between accounts is money you shift from one of your own accounts to another, such as paying a card bill from a bank account. The money has not been earned or spent, only moved, so it is not counted in money in, money out or Difference.
+    template: `Moved between accounts is money you shift from one of your own accounts to another, such as paying a card bill from a bank account. The money has not been earned or spent, only moved, so it is not counted in In, Out or Difference.
 
-If the card purchases are recorded as well, counting the bill payment too would count the same money twice. A quiet line on Home shows the total moved, so the number is visible.`,
+If the card purchases are recorded as well, counting the bill payment too would count the same money twice. A separate line on Home shows the total moved, so the amount is still visible.`,
   },
   {
     key: 'concept.breakdown',
-    version: 1,
+    version: 2,
     title: 'Where the money went',
     summary: 'What the shares and percentages mean',
     group: 'concepts',
     sortOrder: 40,
-    template: `The breakdown splits the money that went out into categories, which belong to you and can be renamed or added to. Each percentage is that category's share of everything that went out in the period, rounded to whole numbers that add up to 100.
+    template: `The breakdown splits the money spent into categories, which belong to you and can be renamed or added to. Each percentage is that category's share of everything spent in the period, rounded to whole numbers that add up to 100. Money in is split the same way.
 
 {{#if topCategory}}In {{refMonth}}, {{topCategory}} was the largest share at {{topShare:pct}}, which is {{topAmount:money}}.{{/if}}
 
-Entries without a category appear as Uncategorised, so nothing is left out of the total.`,
+Entries without a category appear as Uncategorised, so nothing is left out of the total. Investing and money moved between your own accounts are not part of the breakdown.`,
   },
   {
     key: 'concept.comparison',
@@ -179,14 +187,14 @@ A difference between two periods describes what happened and nothing more. Festi
   },
   {
     key: 'concept.obligation',
-    version: 1,
-    title: 'Fixed payments',
+    version: 2,
+    title: 'Regular payments',
     summary: 'Rent, loan instalments and premiums',
     group: 'concepts',
     sortOrder: 60,
-    template: `A fixed payment, sometimes called an obligation, is money that goes out on a regular schedule whatever else happens in the month, such as rent, a loan instalment or an insurance premium. Because it is committed in advance, it reduces the part of income that is free for everything else.
+    template: `A regular payment, sometimes called a fixed payment or an obligation, is money that goes out on a regular schedule whatever else happens in the month, such as rent, a loan instalment or an insurance premium. Because it is committed in advance, it reduces the part of income that is free for everything else.
 
-{{#if obligationsShare}}The fixed payments you listed add up to {{obligationsTotal:money}} a month, which is {{obligationsShare:pct}} of the monthly income on your profile.{{/if}}`,
+{{#if obligationsShare}}The regular payments you listed add up to {{obligationsTotal:money}} a month, which is {{obligationsShare:pct}} of the monthly income on your profile.{{/if}}`,
   },
   {
     key: 'concept.asset_liability',
@@ -221,11 +229,11 @@ Setting one against the other is how people describe their overall position. Fin
   },
   {
     key: 'observation.surplus_direction',
-    version: 1,
-    title: 'Money left over across several periods',
+    version: 2,
+    title: 'The Difference across several periods',
     group: 'observations',
     sortOrder: 30,
-    template: `Money left over has been {{#if rising}}higher{{else}}lower{{/if}} in each of the last four {{unit}}s: {{values}}.`,
+    template: `The Difference, money in minus money spent, has been {{#if rising}}higher{{else}}lower{{/if}} in each of the last four {{unit}}s: {{values}}.`,
   },
   {
     key: 'observation.weekday',

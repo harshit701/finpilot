@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ApiError } from '../api/client';
-import type { Category } from '../api/categories';
+import type { Category, CategoryType } from '../api/categories';
 import { deleteTransaction, updateTransaction, type Transaction, type TransactionPatch } from '../api/transactions';
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, paiseToRupees, parseAmount } from '../money';
+import { entryKindLabel, entryKindShort } from '../pages/categoryCopy';
 import { DatePicker } from './DatePicker';
 import { Select } from './Select';
 
@@ -50,6 +51,11 @@ interface Props {
   onCategoriesStale: () => void;
 }
 
+/** The kind of the entry's category, if it still exists. */
+function kindOf(categories: Category[], id: string | null): CategoryType | undefined {
+  return id ? categories.find((c) => c.id === id)?.type : undefined;
+}
+
 export function EditTransactionDialog({
   txn,
   categories,
@@ -91,7 +97,7 @@ export function EditTransactionDialog({
   };
   const close = () => finish(onClose);
 
-  const isIncome = txn.direction === 'INCOME';
+  const kind = kindOf(categories, txn.categoryId);
   const today = todayInIST();
 
   const save = async (e: FormEvent) => {
@@ -173,7 +179,7 @@ export function EditTransactionDialog({
           <b className="num" id="edit-title" style={{ fontSize: 18 }}>
             Edit entry
           </b>
-          <p className="muted edit-kind">{isIncome ? 'Income entry' : 'Spending entry'}</p>
+          <p className="muted edit-kind">{entryKindLabel(kind, txn.direction)}</p>
 
           <div className="field">
             <label htmlFor="edit-amount">Amount</label>
@@ -249,6 +255,7 @@ export function EditTransactionDialog({
         <DeleteConfirm
           txn={txn}
           categoryLabel={categoryName(txn.categoryId)}
+          kindText={entryKindShort(kind, txn.direction)}
           onCancel={() => {
             setConfirming(false);
             setTimeout(() => deleteRef.current?.focus(), 0);
@@ -264,12 +271,14 @@ export function EditTransactionDialog({
 function DeleteConfirm({
   txn,
   categoryLabel,
+  kindText,
   onCancel,
   onDeleted,
   onGone,
 }: {
   txn: Transaction;
   categoryLabel: string;
+  kindText: string;
   onCancel: () => void;
   onDeleted: () => void;
   onGone: () => void;
@@ -298,8 +307,6 @@ function DeleteConfirm({
     }
   };
 
-  const isIncome = txn.direction === 'INCOME';
-
   return (
     <div
       className="modal-backdrop confirm-backdrop"
@@ -325,7 +332,7 @@ function DeleteConfirm({
           <dl className="delete-facts">
             <dt>Amount</dt>
             <dd className="num">
-              {formatRupees(txn.amountMinor)} {isIncome ? '(income)' : '(spending)'}
+              {formatRupees(txn.amountMinor)} ({kindText})
             </dd>
             <dt>Date</dt>
             <dd>{formatDay(txn.date)}</dd>

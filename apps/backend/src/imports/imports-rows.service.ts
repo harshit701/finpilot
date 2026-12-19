@@ -714,8 +714,8 @@ export class ImportRowsService {
     if (direction && !categoryAcceptsDirection(c.type, direction)) {
       throw new BadRequestException(
         direction === 'EXPENSE'
-          ? 'That is an income category, so it cannot be used on a spending row.'
-          : 'That is a spending category, so it cannot be used on an income row.',
+          ? 'That is an income category, so it cannot be used on a money out row.'
+          : 'That is a spending category, so it cannot be used on a money in row.',
       );
     }
   }

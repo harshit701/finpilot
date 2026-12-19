@@ -159,7 +159,7 @@ describeDb('Concept education and essentials (e2e, real test database)', () => {
       });
       const text = await read(u.auth, 'essential.term_cover');
       expect(text).toContain('You said nobody depends on your income');
-      expect(text).toContain('It is here as background.');
+      expect(text).toContain('so for you this is background.');
       expect(lintTone(text)).toEqual([]);
     });
 

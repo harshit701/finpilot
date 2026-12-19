@@ -34,7 +34,7 @@ export function parseAmount(input: string): AmountResult {
   if (text.startsWith('-')) {
     return {
       ok: false,
-      message: 'Enter the amount without a minus sign. Choose Spending or Income instead.',
+      message: 'Enter the amount without a minus sign. The kind of entry sets which way the money moved.',
     };
   }
 

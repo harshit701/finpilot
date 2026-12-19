@@ -14,6 +14,7 @@ import { Toast, type ToastData } from '../components/Toast';
 import { dayLabel, formatDay } from '../dates';
 import { useEntry } from '../entry/EntryContext';
 import { formatRupees, parseAmount } from '../money';
+import { COPY } from '../understanding/copy';
 import { DatePicker } from '../components/DatePicker';
 import { Select } from '../components/Select';
 
@@ -283,7 +284,7 @@ export function HistoryPage() {
     if (query.direction) {
       out.push({
         key: 'direction',
-        label: query.direction === 'INCOME' ? 'Income only' : 'Spending only',
+        label: query.direction === 'INCOME' ? 'Money in only' : 'Money out only',
         remove: () => update({ direction: null }),
       });
     }
@@ -405,7 +406,7 @@ export function HistoryPage() {
           {sub && <span className="txn-sub">{sub}</span>}
         </span>
         <span className={`txn-amount num ${t.direction === 'INCOME' ? 'income' : ''}`}>
-          <span className="sr-only">{t.direction === 'INCOME' ? 'Received ' : 'Spent '}</span>
+          <span className="sr-only">{t.direction === 'INCOME' ? 'Money in ' : 'Money out '}</span>
           {t.direction === 'INCOME' ? '+' : '−'}
           {formatRupees(t.amountMinor)}
         </span>
@@ -501,14 +502,14 @@ export function HistoryPage() {
               aria-pressed={query.direction === 'EXPENSE'}
               onClick={() => update({ direction: 'expense' })}
             >
-              Spending
+              Money out
             </button>
             <button
               type="button"
               aria-pressed={query.direction === 'INCOME'}
               onClick={() => update({ direction: 'income' })}
             >
-              Income
+              Money in
             </button>
           </div>
         </div>
@@ -629,7 +630,7 @@ export function HistoryPage() {
               {sum.investedNetMinor !== 0 && (
                 <>
                   {' · '}
-                  {sum.investedNetMinor < 0 ? 'Money out of investing' : 'Money into investing'}{' '}
+                  {sum.investedNetMinor < 0 ? COPY.takenOutOfInvesting : COPY.putIntoInvesting}{' '}
                   <span className="num">{formatRupees(Math.abs(sum.investedNetMinor))}</span>
                 </>
               )}
