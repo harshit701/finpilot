@@ -200,6 +200,13 @@ export class ImportsService {
       );
     }
     const body = grid.rows.slice(detection.headerRow + 1);
+    // Refused like an empty file (Story 5.1): headings alone give nothing
+    // to import, and keeping the upload would only leave an unfinished import.
+    if (body.length === 0) {
+      throw new BadRequestException(
+        'This file has column headings but no transaction rows below them, so there is nothing to import.',
+      );
+    }
     if (body.length > IMPORT_LIMITS.maxDataRows) {
       throw new BadRequestException(
         `This file has more than ${IMPORT_LIMITS.maxDataRows.toLocaleString('en-IN')} rows. Split it into smaller files, for example one per quarter, and import them one at a time.`,
@@ -208,13 +215,6 @@ export class ImportsService {
 
     const fingerprint = fingerprintOf(detection.headers);
     const notices = noticesFor(grid, detection);
-    if (body.length === 0) {
-      notices.push({
-        code: 'no_data_rows',
-        message:
-          'This file has column headings but no transaction rows below them.',
-      });
-    }
 
     // Remembered mapping for this heading layout (Story 5.3).
     let suggestion = suggestedMapping(detection);

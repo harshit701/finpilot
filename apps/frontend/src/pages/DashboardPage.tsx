@@ -41,10 +41,14 @@ function saveLens(period: DashboardPeriod) {
   }
 }
 
-/** Link into History for this period, optionally narrowed by direction and category. */
-function historyHref(range: DashboardRange, direction?: 'income' | 'expense', category?: string) {
+/**
+ * Link into History for this period, optionally narrowed by kind and
+ * category. Kind follows the category type, so the list behind In or Out
+ * leaves out investing and transfers and adds up to the figure (QA D3).
+ */
+function historyHref(range: DashboardRange, kind?: 'income' | 'spending', category?: string) {
   const p = new URLSearchParams({ from: range.from, to: range.to });
-  if (direction) p.set('direction', direction);
+  if (kind) p.set('kind', kind);
   if (category) p.set('category', category);
   return `/history?${p.toString()}`;
 }
@@ -92,7 +96,8 @@ function Breakdown({
   const rest = fold ? named.slice(TOP_ROWS) : [];
   const restAmount = rest.reduce((n, e) => n + e.amountMinor, 0);
   const restShare = rest.reduce((n, e) => n + e.sharePercent, 0);
-  const hrefFor = (e: BreakdownEntry) => historyHref(range, direction, e.categoryId ?? 'none');
+  const hrefFor = (e: BreakdownEntry) =>
+    historyHref(range, direction === 'income' ? 'income' : 'spending', e.categoryId ?? 'none');
 
   return (
     <section className="card" aria-labelledby={id}>
@@ -340,7 +345,7 @@ export function DashboardPage() {
                           <HelpButton contentKey="concept.money_in" label={COPY.helpIn} />
                         </div>
                         <div className="dash-figure-wrap">
-                          <Link to={historyHref(range, 'expense')} className="dash-figure">
+                          <Link to={historyHref(range, 'spending')} className="dash-figure">
                             <span className="dash-figure-label">Out</span>
                             <span className="dash-figure-value num">{formatRupees(data.totals.expenseMinor)}</span>
                           </Link>

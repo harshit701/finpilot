@@ -116,15 +116,15 @@ describeDb('Import: upload, detection, mapping (Stories 5.1-5.3)', () => {
       expect([400, 413]).toContain(res.status);
     });
 
-    it('recognises headings with no rows as such, not as a parse failure', async () => {
+    it('refuses a file with headings and no rows, saying why, and keeps nothing (QA D10)', async () => {
       const u = await ctx.newUser();
       const res = await ctx
         .upload(u, fixture('headers-only.csv'), 'h.csv')
-        .expect(201);
-      expect(res.body.rowCount).toBe(0);
-      expect(res.body.notices.map((n: { code: string }) => n.code)).toContain(
-        'no_data_rows',
-      );
+        .expect(400);
+      expect(res.body.error.message).toMatch(/no transaction rows/);
+      expect(
+        await ctx.prisma.import.count({ where: { userId: u.userId } }),
+      ).toBe(0);
     });
 
     it('says what is missing when a file has only one column', async () => {

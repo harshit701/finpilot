@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   GoneException,
   Injectable,
   NotFoundException,
@@ -9,7 +10,7 @@ import { Prisma } from '../generated/prisma/client';
 import type { Transaction } from '../generated/prisma/client';
 import { fromDateOnly, toDateOnly, todayInIST } from '../common/calendar';
 import { liveScope } from './scope';
-import { summariseFlows } from './totals';
+import { incomeWhere, spendingWhere, summariseFlows } from './totals';
 import {
   categoryAcceptsDirection,
   typesFor,
@@ -17,6 +18,7 @@ import {
 import {
   CreateTransactionDto,
   ListTransactionsQueryDto,
+  TransactionKind,
   TransactionSort,
   UpdateTransactionDto,
 } from './dto/transaction.dto';
@@ -49,6 +51,14 @@ const ORDERS: Record<
   date_asc: [{ txnDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
   amount_desc: [{ amountMinor: 'desc' }, { txnDate: 'desc' }, { id: 'desc' }],
   amount_asc: [{ amountMinor: 'asc' }, { txnDate: 'desc' }, { id: 'desc' }],
+};
+
+/** The rows each kind filter keeps; the same rules the totals use. */
+const KIND_WHERE: Record<TransactionKind, Prisma.TransactionWhereInput> = {
+  spending: spendingWhere,
+  income: incomeWhere,
+  investing: { category: { type: 'INVESTING' } },
+  transfer: { category: { type: 'TRANSFER' } },
 };
 
 /** Makes \, % and _ match themselves inside a LIKE pattern. */
@@ -188,6 +198,7 @@ export class TransactionsService {
       };
     }
     if (q.direction) where.direction = q.direction;
+    if (q.kind) where.AND = [KIND_WHERE[q.kind]];
     if (q.uncategorised) where.categoryId = null;
     else if (q.categoryId) where.categoryId = q.categoryId;
     if (q.minAmountMinor !== undefined || q.maxAmountMinor !== undefined) {
@@ -315,8 +326,18 @@ export class TransactionsService {
   async restore(userId: string, id: string) {
     const row = await this.prisma.transaction.findFirst({
       where: { id, userId, deletedAt: { not: null } },
+      include: { import: { select: { reversedAt: true } } },
     });
     if (!row?.deletedAt) throw new NotFoundException('Transaction not found.');
+
+    // An entry removed by reversing its import is not one the person deleted,
+    // so undo must not bring it back on its own (Story 5.8). Reversal is the
+    // only way an imported entry's whole import gets a reversedAt.
+    if (row.import?.reversedAt) {
+      throw new ConflictException(
+        'This entry was removed when its import was reversed, so it cannot be restored on its own.',
+      );
+    }
 
     if (Date.now() - row.deletedAt.getTime() > UNDO_WINDOW_MS) {
       throw new GoneException(

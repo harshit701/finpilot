@@ -136,6 +136,14 @@ export const SORTS = [
 ] as const;
 export type TransactionSort = (typeof SORTS)[number];
 
+export const TRANSACTION_KINDS = [
+  'spending',
+  'income',
+  'investing',
+  'transfer',
+] as const;
+export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
+
 export class ListTransactionsQueryDto {
   @IsOptional()
   @Transform(toNumber)
@@ -162,6 +170,15 @@ export class ListTransactionsQueryDto {
   @IsOptional()
   @IsIn(['EXPENSE', 'INCOME'])
   direction?: 'EXPENSE' | 'INCOME';
+
+  /**
+   * What the entries count as (Story 10.2), which follows the category's
+   * type: spending and income leave out investing and transfers, so a list
+   * reached from Home's In or Out adds up to the figure it came from.
+   */
+  @IsOptional()
+  @IsIn(TRANSACTION_KINDS)
+  kind?: TransactionKind;
 
   @IsOptional()
   @IsString()

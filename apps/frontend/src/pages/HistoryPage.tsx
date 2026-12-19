@@ -7,6 +7,7 @@ import {
   restoreTransaction,
   type Transaction,
   type TransactionFilter,
+  type TransactionKind,
   type TransactionSort,
 } from '../api/transactions';
 import { EditTransactionDialog } from '../components/EditTransactionDialog';
@@ -17,10 +18,21 @@ import { formatRupees, parseAmount } from '../money';
 import { COPY } from '../understanding/copy';
 import { DatePicker } from '../components/DatePicker';
 import { Select } from '../components/Select';
+import { filterCategoryOptions } from '../components/categoryOptions';
 
 const PAGE_SIZE = 30;
 const DEFAULT_SORT: TransactionSort = 'date_desc';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * What the Kind filter offers. It follows the category's kind, so Spending
+ * leaves out investing and transfers and matches Home's Out (QA D3).
+ */
+const KINDS: { value: TransactionKind; label: string; chip: string }[] = [
+  { value: 'spending', label: 'Spending', chip: 'Spending only' },
+  { value: 'income', label: 'Income', chip: 'Income only' },
+  { value: 'investing', label: 'Investing', chip: 'Investing only' },
+  { value: 'transfer', label: 'Transfers', chip: 'Transfers only' },
+];
 const SORTS: { value: TransactionSort; label: string }[] = [
   { value: 'date_desc', label: 'Newest first' },
   { value: 'date_asc', label: 'Oldest first' },
@@ -32,7 +44,9 @@ const SORTS: { value: TransactionSort; label: string }[] = [
 interface Query {
   from: string;
   to: string;
+  /** Still read from older links (observations); the Kind filter sets `kind`. */
   direction: Direction | '';
+  kind: TransactionKind | '';
   /** A category id, "none" for uncategorised, or '' for any. */
   category: string;
   minText: string;
@@ -63,6 +77,7 @@ function readQuery(params: URLSearchParams): Query {
   const to = dateParam('to');
   const dir = (params.get('direction') ?? '').toUpperCase();
   const direction: Direction | '' = dir === 'EXPENSE' || dir === 'INCOME' ? dir : '';
+  const kind = KINDS.find((k) => k.value === params.get('kind'))?.value ?? '';
   const category = params.get('category') ?? '';
   const minText = (params.get('min') ?? '').trim();
   const maxText = (params.get('max') ?? '').trim();
@@ -86,13 +101,14 @@ function readQuery(params: URLSearchParams): Query {
   if (from) filter.from = from;
   if (to) filter.to = to;
   if (direction) filter.direction = direction;
+  if (kind) filter.kind = kind;
   if (category === 'none') filter.uncategorised = true;
   else if (category) filter.categoryId = category;
   if (min.paise !== null) filter.minAmountMinor = min.paise;
   if (max.paise !== null) filter.maxAmountMinor = max.paise;
   if (q) filter.q = q;
 
-  return { from, to, direction, category, minText, maxText, q, sort, problems, min: min.paise, max: max.paise, filter };
+  return { from, to, direction, kind, category, minText, maxText, q, sort, problems, min: min.paise, max: max.paise, filter };
 }
 
 /** A text box whose value reaches the URL only after the person pauses typing. */
@@ -161,6 +177,7 @@ export function HistoryPage() {
   const toastId = useRef(0);
 
   const names = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
+  const types = useMemo(() => new Map(categories.map((c) => [c.id, c.type])), [categories]);
 
   const refreshCategories = useCallback(() => {
     return listCategories()
@@ -288,6 +305,13 @@ export function HistoryPage() {
         remove: () => update({ direction: null }),
       });
     }
+    if (query.kind) {
+      out.push({
+        key: 'kind',
+        label: KINDS.find((k) => k.value === query.kind)?.chip ?? 'Kind',
+        remove: () => update({ kind: null }),
+      });
+    }
     if (query.category) {
       const label =
         query.category === 'none'
@@ -390,12 +414,22 @@ export function HistoryPage() {
 
   const dismissToast = useCallback(() => setToast(null), []);
 
-  const showSpent = query.direction !== 'INCOME' && (query.direction === 'EXPENSE' || sum.expenseMinor > 0);
-  const showReceived = query.direction !== 'EXPENSE' && (query.direction === 'INCOME' || sum.incomeMinor > 0);
+  const kindAllows = (k: TransactionKind) => query.kind === '' || query.kind === k;
+  const showSpent =
+    kindAllows('spending') &&
+    query.direction !== 'INCOME' &&
+    (query.kind === 'spending' || query.direction === 'EXPENSE' || sum.expenseMinor > 0);
+  const showReceived =
+    kindAllows('income') &&
+    query.direction !== 'EXPENSE' &&
+    (query.kind === 'income' || query.direction === 'INCOME' || sum.incomeMinor > 0);
 
   const renderRow = (t: Transaction, showDate: boolean) => {
     const title = t.categoryId ? (names.get(t.categoryId) ?? 'Uncategorised') : 'Uncategorised';
-    const sub = [showDate ? formatDay(t.date) : null, t.note].filter(Boolean).join(' · ');
+    // Investing and transfers are not spending or income, so the row says so.
+    const type = t.categoryId ? types.get(t.categoryId) : undefined;
+    const kindTag = type === 'INVESTING' ? 'Investing' : type === 'TRANSFER' ? 'Moved between your accounts' : null;
+    const sub = [kindTag, showDate ? formatDay(t.date) : null, t.note].filter(Boolean).join(' · ');
     return (
       <button key={t.id} type="button" className="txn-row txn-row-btn" onClick={() => setEditing(t)}>
         <span className="txn-main">
@@ -493,24 +527,24 @@ export function HistoryPage() {
           <span className="field-label" id="filter-kind-label">
             Kind
           </span>
-          <div className="seg-toggle" role="group" aria-labelledby="filter-kind-label">
-            <button type="button" aria-pressed={query.direction === ''} onClick={() => update({ direction: null })}>
+          <div className="seg-toggle seg-toggle-wrap" role="group" aria-labelledby="filter-kind-label">
+            <button
+              type="button"
+              aria-pressed={query.kind === '' && query.direction === ''}
+              onClick={() => update({ kind: null, direction: null })}
+            >
               All
             </button>
-            <button
-              type="button"
-              aria-pressed={query.direction === 'EXPENSE'}
-              onClick={() => update({ direction: 'expense' })}
-            >
-              Money out
-            </button>
-            <button
-              type="button"
-              aria-pressed={query.direction === 'INCOME'}
-              onClick={() => update({ direction: 'income' })}
-            >
-              Money in
-            </button>
+            {KINDS.map((k) => (
+              <button
+                key={k.value}
+                type="button"
+                aria-pressed={query.kind === k.value && query.direction === ''}
+                onClick={() => update({ kind: k.value, direction: null })}
+              >
+                {k.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -524,12 +558,7 @@ export function HistoryPage() {
               { value: '', label: 'All categories' },
               { value: 'none', label: 'Uncategorised' },
               ...(categoryMissing ? [{ value: query.category, label: 'Deleted category' }] : []),
-              ...categories
-                .filter((c) => c.type === 'EXPENSE')
-                .map((c) => ({ value: c.id, label: c.name, group: 'Spending' })),
-              ...categories
-                .filter((c) => c.type === 'INCOME')
-                .map((c) => ({ value: c.id, label: c.name, group: 'Income' })),
+              ...filterCategoryOptions(categories),
             ]}
           />
         </div>
