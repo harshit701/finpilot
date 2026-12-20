@@ -1,0 +1,51 @@
+# Render Blueprint for the FinPilot test deploy (free plan).
+# Database: Neon (not Render Postgres, whose free databases expire after 30 days).
+# Frontend: Vercel, which forwards /api/* here (see apps/frontend/vercel.json).
+# Setup steps: docs/deploy-test.md.
+services:
+  - type: web
+    name: finpilot-api
+    runtime: node
+    plan: free
+    # Closest Render region to India. Create the Neon project in AWS Singapore too.
+    region: singapore
+    rootDir: apps/backend
+    # Dev dependencies are needed to build (Nest CLI, TypeScript) even with NODE_ENV=production.
+    buildCommand: npm ci --include=dev && npm run build
+    # Free services have no pre-deploy command, so migrations run before the
+    # server starts. On an up-to-date database this is a quick no-op.
+    startCommand: npx prisma migrate deploy && npm run start:prod
+    healthCheckPath: /api/v1/health
+    # Deploy a push to main only after its GitHub Actions checks pass.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Neon's direct (non-pooled) connection string, used by the app and by migrations.
+      - key: DATABASE_URL
+        sync: false
+      # The Vercel URL, e.g. https://finpilot.vercel.app (used in email links).
+      - key: APP_BASE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: BCRYPT_SALT_ROUNDS
+        value: "10"
+      # No SMTP on the test deploy, so verification emails can't arrive.
+      - key: ENFORCE_EMAIL_VERIFICATION
+        value: "false"
+      # Requests arrive through Vercel and Render's proxy. Vercel overwrites
+      # X-Forwarded-For with the visitor's address, so the first entry is the
+      # real one for traffic that comes through Vercel.
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
