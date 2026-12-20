@@ -16,10 +16,17 @@ describe('entry kind labels', () => {
   const directions = ['EXPENSE', 'INCOME'] as const;
 
   it('names an entry by its category kind, not only by its direction', () => {
-    expect(entryKindLabel('INVESTING', 'EXPENSE')).toBe('Investing entry, money going in');
-    expect(entryKindLabel('INVESTING', 'INCOME')).toBe('Investing entry, money coming out');
+    expect(entryKindLabel('INVESTING', 'EXPENSE')).toBe('Investing entry, money out (put into investing)');
+    expect(entryKindLabel('INVESTING', 'INCOME')).toBe('Investing entry, money in (taken out of investing)');
     expect(entryKindLabel('TRANSFER', 'EXPENSE')).toBe('Money moved between your own accounts');
     expect(entryKindShort('INVESTING', 'EXPENSE')).toBe('investing');
+  });
+
+  it('names the money the same way round as History does', () => {
+    // History shows a SIP as "Money out"; the edit screen must not call it money going in.
+    expect(entryKindLabel('INVESTING', 'EXPENSE')).toMatch(/money out/);
+    expect(entryKindLabel('INVESTING', 'EXPENSE')).not.toMatch(/money (going|coming) in/);
+    expect(entryKindLabel('INVESTING', 'INCOME')).toMatch(/money in/);
   });
 
   it('keeps the old meaning for an entry with no category', () => {

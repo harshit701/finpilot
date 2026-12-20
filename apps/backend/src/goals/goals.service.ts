@@ -184,6 +184,11 @@ export class GoalsService {
    * Observed surplus since the goal began: logged income minus logged
    * spending, from live transactions only, so deleting or editing an entry
    * moves it at once. A goal that has been closed stops counting at that day.
+   *
+   * On the day the goal began, only entries logged after the goal was made
+   * count: entries already in the app that morning are part of the money the
+   * person had before, which the declared starting amount covers (live test,
+   * 20 Dec 2026: a new goal opened at 58%).
    */
   private async progress(userId: string, goal: Goal, today: string) {
     const from = todayInIST(goal.createdAt);
@@ -196,6 +201,10 @@ export class GoalsService {
             where: {
               ...liveScope(userId),
               txnDate: { gte: toDateOnly(from), lte: toDateOnly(to) },
+              NOT: {
+                txnDate: toDateOnly(from),
+                createdAt: { lt: goal.createdAt },
+              },
             },
             _sum: { amountMinor: true },
           });

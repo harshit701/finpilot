@@ -290,6 +290,36 @@ describeDb('Goals and observability (e2e, real test database)', () => {
       expect((await get(auth, g.id)).progress.observedSurplusMinor).toBe(0);
     });
 
+    it('does not count entries logged earlier on the day the goal began', async () => {
+      const { auth, userId } = await newUser();
+      // Logged this morning, before the goal existed: covered by the starting amount.
+      await addTxn(userId, 5_000_000, todayInIST(), 'INCOME');
+      await addTxn(userId, 123_456, todayInIST(), 'EXPENSE');
+      const g = await make(auth, {
+        name: 'Fund',
+        targetAmountMinor: 10_000_000,
+        savedAmountMinor: 1_000_000,
+      });
+      expect((await get(auth, g.id)).progress).toMatchObject({
+        observedSurplusMinor: 0,
+        savedMinor: 1_000_000,
+        percentComplete: 10,
+      });
+
+      // Logged after the goal began, dated today: counts.
+      await addTxn(userId, 200_000, todayInIST(), 'INCOME');
+      expect((await get(auth, g.id)).progress).toMatchObject({
+        observedSurplusMinor: 200_000,
+        savedMinor: 1_200_000,
+      });
+
+      // Logged after the goal began but dated before it: still out of range.
+      await addTxn(userId, 300_000, addDays(todayInIST(), -1), 'INCOME');
+      expect((await get(auth, g.id)).progress.observedSurplusMinor).toBe(
+        200_000,
+      );
+    });
+
     it('updates when a transaction the goal depends on is deleted or edited', async () => {
       const { auth, userId } = await newUser();
       const g = await make(auth, {
