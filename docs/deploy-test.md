@@ -31,7 +31,7 @@ frontend code is unchanged (it already calls `/api/v1`).
    `https://<service>.onrender.com/api/v1/health` returns
    `{"status":"ok","database":"up"}`.
 5. Note the service URL. If it is not exactly
-   `https://finpilot-api.onrender.com`, change the `destination` in
+   `https://finpilot-api.onrender.com` (the live test service is `https://finpilot-api-i1wc.onrender.com`), change the `destination` in
    `apps/frontend/vercel.json` to match and push to `main`.
 
 Later pushes to `main` deploy only after the GitHub Actions checks pass.
