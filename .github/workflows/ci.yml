@@ -183,10 +183,10 @@ jobs:
           --health-timeout 5s
           --health-retries 10
 
-    # The built backend runs as it does on Render (NODE_ENV=production), with
-    # throwaway CI-only values. No SMTP, so emails are logged, not sent.
+    # Throwaway CI-only values. No SMTP, so emails are logged, not sent.
+    # NODE_ENV=production is set only on the test step: set here, it would make
+    # npm ci skip the dev dependencies that the builds need.
     env:
-      NODE_ENV: production
       APP_NAME: FinPilot
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finpilot_smoke_test
       BCRYPT_SALT_ROUNDS: 10
@@ -230,8 +230,11 @@ jobs:
         working-directory: apps/frontend
         run: npx playwright install --with-deps chromium
 
+      # The built backend runs as it does on Render.
       - name: Smoke test at desktop and phone width
         working-directory: apps/frontend
+        env:
+          NODE_ENV: production
         run: npx playwright test
 
       - name: Upload report and traces
