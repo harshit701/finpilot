@@ -51,7 +51,7 @@ export function ResultStep({ view, result, onChanged }: Props) {
 
       <div className="card">
         <ul className="imp-summary">
-          <li>{COPY.sumToImport(r.imported)}</li>
+          <li>{reversed ? COPY.sumRemoved(r.imported) : COPY.sumAdded(r.imported)}</li>
           <li>{COPY.sumSkipped(r.skippedDuplicates)}</li>
           <li>{COPY.sumExcluded(r.excluded)}</li>
           <li>{COPY.sumUncategorised(r.uncategorised)}</li>
