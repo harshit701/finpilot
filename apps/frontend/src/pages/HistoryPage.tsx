@@ -647,7 +647,7 @@ export function HistoryPage() {
           {total > 0 && (
             <p className="history-summary" aria-live="polite">
               <b>{total === 1 ? '1 entry' : `${total} entries`}</b>
-              {filtersActive ? ' match these filters' : ''}
+              {filtersActive ? (total === 1 ? ' matches these filters' : ' match these filters') : ''}
               {showSpent && (
                 <>
                   {' · '}Spent <span className="num">{formatRupees(sum.expenseMinor)}</span>

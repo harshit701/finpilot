@@ -66,3 +66,16 @@ describe('format helpers', () => {
     expect(percent(Number.NaN)).toBe(0);
   });
 });
+
+describe('result summary wording', () => {
+  it('reports what was added in the past tense, not as still to add', () => {
+    expect(COPY.sumAdded(1)).toBe('1 entry added');
+    expect(COPY.sumAdded(3)).toBe('3 entries added');
+    expect(COPY.sumAdded(3)).not.toMatch(/to add/);
+  });
+
+  it('says an undone import was added and then removed', () => {
+    expect(COPY.sumRemoved(1)).toBe('1 entry added, then removed by undo');
+    expect(COPY.sumRemoved(3)).toBe('3 entries added, then removed by undo');
+  });
+});

@@ -197,6 +197,9 @@ export const COPY = {
 
   // Result
   resultTitleDone: (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'} added`,
+  // The summary after adding is past tense: sumToImport is for the preview only.
+  sumAdded: (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'} added`,
+  sumRemoved: (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'} added, then removed by undo`,
   resultTitleNone: 'Nothing was added',
   resultNoneBody:
     'Every row was skipped as a possible duplicate or left out, so your entries are unchanged.',
