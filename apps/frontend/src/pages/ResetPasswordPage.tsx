@@ -3,8 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { confirmPasswordReset } from '../api/auth';
 import { ApiError } from '../api/client';
 import { AuthLayout } from '../components/AuthLayout';
-
-const MIN_PASSWORD_LENGTH = 10;
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../auth/passwordRules';
 const linkButton = { display: 'grid', placeItems: 'center', textDecoration: 'none' } as const;
 
 export function ResetPasswordPage() {
@@ -20,8 +19,9 @@ export function ResetPasswordPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(problem);
       return;
     }
     if (password !== confirm) {

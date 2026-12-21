@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { AuthLayout } from '../components/AuthLayout';
-
-const MIN_PASSWORD_LENGTH = 10;
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../auth/passwordRules';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -22,8 +21,9 @@ export function RegisterPage() {
     setError(null);
     setFieldErrors({});
 
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setFieldErrors({ password: `Use at least ${MIN_PASSWORD_LENGTH} characters.` });
+    const problem = passwordProblem(password);
+    if (problem) {
+      setFieldErrors({ password: problem });
       return;
     }
     if (password !== confirm) {
