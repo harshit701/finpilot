@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { KIND_COPY, KIND_ORDER } from '../pages/categoryCopy';
+import { directionForKind } from './flow';
 import { createCategory, type CategoryType, type Direction } from '../api/categories';
 import { createTransaction, suggestedCategories, type SuggestedCategory } from '../api/transactions';
 import { formatDay, todayInIST } from '../dates';
@@ -116,9 +117,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
     if (next === kind) return;
     touch();
     setKind(next);
-    // Spending is money out and income is money in; investing and transfers keep the last choice.
-    if (next === 'EXPENSE') setDirection('EXPENSE');
-    else if (next === 'INCOME') setDirection('INCOME');
+    setDirection(directionForKind(kind, next, direction));
     // A category belongs to one kind, so it cannot carry across.
     setCategoryId(null);
     setCategories([]);

@@ -24,7 +24,10 @@ export const KIND_ORDER = ['EXPENSE', 'INCOME', 'INVESTING', 'TRANSFER'] as cons
 export function entryKindLabel(type: CategoryType | undefined, direction: Direction): string {
   switch (type ?? direction) {
     case 'INVESTING':
-      return direction === 'EXPENSE' ? 'Investing entry, money going in' : 'Investing entry, money coming out';
+      // Same way round as History's "Money out" / "Money in" for the same entry.
+      return direction === 'EXPENSE'
+        ? 'Investing entry, money out (put into investing)'
+        : 'Investing entry, money in (taken out of investing)';
     case 'TRANSFER':
       return 'Money moved between your own accounts';
     case 'INCOME':
