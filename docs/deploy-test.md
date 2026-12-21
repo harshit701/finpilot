@@ -61,7 +61,17 @@ Later pushes to `main` deploy only after the GitHub Actions checks pass.
 - **Rate limits by address:** `TRUST_PROXY=true` takes the first
   `X-Forwarded-For` entry. Vercel overwrites that header with the visitor's
   address, so it is right for traffic through Vercel. Someone calling the
-  `onrender.com` URL directly can fake it. Fix before real users.
+  `onrender.com` URL directly could fake it, so the API can refuse anything
+  that did not come through Vercel:
+  1. Make one long random value (for example `openssl rand -hex 32`).
+  2. On Vercel, add it as the environment variable `PROXY_SHARED_SECRET`
+     (Production and Preview), then redeploy. `vercel.json` sends it to the
+     API in the `x-finpilot-proxy-secret` header on every `/api` request.
+  3. On Render, add the same value as `PROXY_SHARED_SECRET` on
+     `finpilot-api`. From then on a request without the header gets a 404,
+     except `GET /api/v1/health`, which Render's own check uses.
+  Do step 2 before step 3, or the live app is refused until Vercel catches up.
+  The value never goes in the repo.
 - **API docs** are off (`NODE_ENV=production`).
 - If Neon's string includes `&channel_binding=require` and the migration step
   fails to connect, remove that part of `DATABASE_URL` and redeploy.
