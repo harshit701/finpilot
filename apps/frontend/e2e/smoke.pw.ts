@@ -9,8 +9,9 @@ import { expect, test, type Page } from '@playwright/test';
  * runs against the live site.
  */
 
-// Throwaway, used only against the CI database.
-const PASSWORD = 'smoke-test-only-pass-1';
+// Throwaway, used only against the CI database. Meets the register rules:
+// 10+ characters, upper and lower case, a digit and a symbol.
+const PASSWORD = 'Smoke-test-only-9';
 
 async function passConsentIfAsked(page: Page) {
   const agree = page.getByRole('button', { name: 'I agree' });
