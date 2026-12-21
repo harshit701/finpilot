@@ -25,6 +25,10 @@ unticked line and no reason.
 
 ## After deploying (smoke test)
 
+CI's "Browser smoke test (Playwright)" job runs these steps in a real browser at
+desktop and phone width on every pull request, against a fresh CI database.
+On the live site, still do them by hand with a test account.
+
 - [ ] `GET /api/v1/health` answers 200.
 - [ ] Log in with a test account.
 - [ ] Add an entry, see it in History, and check Home's In and Out change by its amount.
