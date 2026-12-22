@@ -2046,6 +2046,25 @@
           "Privacy"
         ]
       }
+    },
+    "/api/v1/what-if": {
+      "get": {
+        "operationId": "WhatIfController_whatIf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "WhatIf"
+        ]
+      }
     }
   },
   "servers": [],
@@ -2685,6 +2704,20 @@
         "CustomConstraint",
         "CustomConstraint 200",
         "isOptional"
+      ]
+    },
+    "WhatIfQueryDto": {
+      "amountMinor": [
+        "CustomConstraint",
+        "CustomConstraint -10000000000000",
+        "CustomConstraint 10000000000000"
+      ],
+      "categoryId": [
+        "CustomConstraint",
+        "conditionalValidation"
+      ],
+      "change": [
+        "CustomConstraint [\"category\",\"income\",\"oneOff\"]"
       ]
     }
   }

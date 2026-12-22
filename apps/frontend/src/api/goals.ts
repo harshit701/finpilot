@@ -80,7 +80,25 @@ export interface Goal {
   projection: Projection | null;
   targetComparison: TargetComparison | null;
   connection: Connection | null;
+  /** Story 12.6, present only while the range is on. */
+  dateRange?: GoalRange;
 }
+
+/** Story 12.6: when a goal could be reached, as a range. */
+export type GoalRange =
+  | { kind: 'REACHED' }
+  | { kind: 'NOT_ENOUGH_HISTORY'; monthsAvailable: number; monthsRequired: number }
+  | { kind: 'NOT_WITHIN_RANGE'; monthsUsed: number }
+  | {
+      kind: 'RANGE';
+      monthsUsed: number;
+      earliestMonths: number;
+      latestMonths: number | null;
+      earliestMonth: string;
+      latestMonth: string | null;
+      lowPercentile: number;
+      highPercentile: number;
+    };
 
 export interface SharedSurplus {
   activeGoals: number;
@@ -143,3 +161,31 @@ export const deleteGoal = (id: string) =>
 
 export const exploreGoal = (id: string, changeMinor: number) =>
   apiFetch<ExploreResult>(`/goals/${encodeURIComponent(id)}/explore?changeMinor=${changeMinor}`);
+
+/** Story 12.5: one change the person chooses. */
+export type WhatIfChange = 'category' | 'income' | 'oneOff';
+
+export interface WhatIfGoalSide {
+  remainingMinor: number;
+  projection: Projection;
+  dateRange?: GoalRange;
+}
+
+export interface WhatIfResult {
+  whatIf: true;
+  change: WhatIfChange;
+  amountMinor: number;
+  category: { id: string; name: string; averageMonthlyMinor: number | null } | null;
+  thinBase: boolean;
+  basis: { months: BasisMonth[]; monthsAvailable: number; monthsRequired: number; mayBeIncomplete: boolean };
+  moneyLeftPerMonth: { baseMinor: number | null; scenarioMinor: number | null };
+  oneOffOutMinor: number;
+  goals: { id: string; name: string; base: WhatIfGoalSide; scenario: WhatIfGoalSide }[];
+}
+
+/** A GET: a what-if is never saved. */
+export function getWhatIf(change: WhatIfChange, amountMinor: number, categoryId?: string) {
+  const p = new URLSearchParams({ change, amountMinor: String(amountMinor) });
+  if (categoryId) p.set('categoryId', categoryId);
+  return apiFetch<WhatIfResult>(`/what-if?${p.toString()}`);
+}

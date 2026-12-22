@@ -28,7 +28,9 @@ import {
   type BasisMonth,
   type CategorySpend,
 } from './goal-math';
-import { CreateGoalDto, UpdateGoalDto } from './dto/goal.dto';
+import { CreateGoalDto, UpdateGoalDto, WhatIfQueryDto } from './dto/goal.dto';
+import { FeaturesService } from '../features/features.service';
+import { buildRange, RANGE_MONTHS } from './goal-range';
 
 export const GOAL_NOT_FOUND = 'Goal not found.';
 export const TARGET_DATE_AHEAD =
@@ -38,6 +40,8 @@ export const TARGET_DATE_AHEAD =
 interface SharedBasis {
   basis: Basis;
   spend: CategorySpend[];
+  /** Story 12.6: money left in up to six recent months; only while the range is on. */
+  rangeSurpluses?: number[];
 }
 
 @Injectable()
@@ -45,6 +49,7 @@ export class GoalsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly completeness: CompletenessService,
+    private readonly features: FeaturesService,
   ) {}
 
   /** The one place a goal query is scoped: the caller's own goals only. */
@@ -75,7 +80,7 @@ export class GoalsService {
       // A total order: nothing here ranks one goal above another.
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
-    const shared = await this.sharedBasis(userId);
+    const shared = await this.withRange(userId);
     const items = await Promise.all(
       rows.map((row) => this.view(userId, row, shared)),
     );
@@ -155,6 +160,130 @@ export class GoalsService {
     };
   }
 
+  /**
+   * Story 12.5: what-if on the person's own figures. The person chooses the
+   * change; nothing is pre-filled or proposed. Code recalculates money left
+   * per month and every active goal's timeline from the same totals as the
+   * dashboard. Nothing is written: no entry, no goal, no setting.
+   */
+  async whatIf(userId: string, q: WhatIfQueryDto) {
+    const today = todayInIST();
+    const shared = await this.withRange(userId);
+    const { basis } = shared;
+
+    let monthlyDeltaMinor = 0;
+    let oneOffOutMinor = 0;
+    let category: {
+      id: string;
+      name: string;
+      averageMonthlyMinor: number | null;
+    } | null = null;
+
+    if (q.change === 'category') {
+      const row = await this.prisma.category.findFirst({
+        where: { id: q.categoryId ?? '', userId, type: 'EXPENSE' },
+      });
+      if (!row) throw new NotFoundException('Category not found.');
+      const total =
+        shared.spend.find((c) => c.categoryId === row.id)?.totalMinor ?? 0;
+      category = {
+        id: row.id,
+        name: row.name,
+        averageMonthlyMinor:
+          basis.months.length > 0
+            ? Math.round(total / basis.months.length)
+            : null,
+      };
+      // More spending leaves less; less spending leaves more.
+      monthlyDeltaMinor = -q.amountMinor;
+    } else if (q.change === 'income') {
+      monthlyDeltaMinor = q.amountMinor;
+    } else {
+      // A one-off: positive is money going out, negative is money coming in.
+      oneOffOutMinor = q.amountMinor;
+    }
+
+    const thinBase = basis.monthsAvailable < BASIS_MONTHS;
+    const scenarioBasis: Basis = {
+      ...basis,
+      months: basis.months.map((m) => ({
+        ...m,
+        surplusMinor: m.surplusMinor + monthlyDeltaMinor,
+      })),
+      typicalMinor:
+        basis.typicalMinor === null
+          ? null
+          : basis.typicalMinor + monthlyDeltaMinor,
+    };
+
+    const goals = await this.prisma.goal.findMany({
+      where: { userId, status: 'ACTIVE' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const goalResults = await Promise.all(
+      goals.map(async (g) => {
+        const progress = await this.progress(userId, g, today);
+        const scenarioRemaining = Math.max(
+          0,
+          progress.remainingMinor + oneOffOutMinor,
+        );
+        const range = (remaining: number, delta: number) =>
+          shared.rangeSurpluses
+            ? buildRange({
+                remainingMinor: remaining,
+                surpluses: shared.rangeSurpluses.map((x) => x + delta),
+                today,
+              })
+            : undefined;
+        return {
+          id: g.id,
+          name: g.name,
+          base: {
+            remainingMinor: progress.remainingMinor,
+            projection: buildProjection({
+              remainingMinor: progress.remainingMinor,
+              basis,
+              today,
+            }),
+            dateRange: range(progress.remainingMinor, 0),
+          },
+          scenario: {
+            remainingMinor: scenarioRemaining,
+            projection: buildProjection({
+              remainingMinor: scenarioRemaining,
+              basis: scenarioBasis,
+              today,
+            }),
+            dateRange: range(scenarioRemaining, monthlyDeltaMinor),
+          },
+        };
+      }),
+    );
+
+    return {
+      /** Always true: this is a what-if and nothing here is saved. */
+      whatIf: true as const,
+      change: q.change,
+      amountMinor: q.amountMinor,
+      category,
+      /** Fewer than three completed months behind the figures (Story 6.5 signal kept below). */
+      thinBase,
+      basis: {
+        months: basis.months,
+        monthsAvailable: basis.monthsAvailable,
+        monthsRequired: basis.monthsRequired,
+        mayBeIncomplete: basis.mayBeIncomplete,
+        incompleteReasons: basis.incompleteReasons,
+      },
+      moneyLeftPerMonth: {
+        baseMinor: basis.typicalMinor,
+        scenarioMinor: scenarioBasis.typicalMinor,
+      },
+      oneOffOutMinor,
+      goals: goalResults,
+    };
+  }
+
   // ---------------------------------------------------------------------
 
   private requireFuture(date: string | null | undefined) {
@@ -164,7 +293,7 @@ export class GoalsService {
   }
 
   private async detail(userId: string, row: Goal) {
-    const shared = await this.sharedBasis(userId);
+    const shared = await this.withRange(userId);
     const active = await this.prisma.goal.count({
       where: { userId, status: 'ACTIVE' },
     });
@@ -236,8 +365,22 @@ export class GoalsService {
     });
   }
 
+  /** The shared basis, plus the six-month history a range is drawn from when that switch is on. */
+  private async withRange(userId: string): Promise<SharedBasis> {
+    const shared = await this.sharedBasis(userId);
+    if (!this.features.enabled('goalRange')) return shared;
+    const six = await this.sharedBasis(userId, RANGE_MONTHS);
+    return {
+      ...shared,
+      rangeSurpluses: six.basis.months.map((m) => m.surplusMinor),
+    };
+  }
+
   /** The last completed months with history behind them, and what was spent where. */
-  private async sharedBasis(userId: string): Promise<SharedBasis> {
+  private async sharedBasis(
+    userId: string,
+    monthsBack: number = BASIS_MONTHS,
+  ): Promise<SharedBasis> {
     const today = todayInIST();
     const earliestRow = await this.prisma.transaction.aggregate({
       where: liveScope(userId),
@@ -250,7 +393,7 @@ export class GoalsService {
     // The most recent completed months, oldest first.
     const ranges: { from: string; to: string }[] = [];
     let anchor = today;
-    for (let i = 0; i < BASIS_MONTHS; i++) {
+    for (let i = 0; i < monthsBack; i++) {
       anchor = shiftPeriod('month', anchor, -1);
       ranges.unshift(periodRange('month', anchor));
     }
@@ -374,6 +517,17 @@ export class GoalsService {
         ? compareToTarget(projection, targetDate)
         : null,
       connection,
+      // Story 12.6, only while the range is on: "if the coming months look
+      // like the last six".
+      ...(shared.rangeSurpluses && active
+        ? {
+            dateRange: buildRange({
+              remainingMinor: progress.remainingMinor,
+              surpluses: shared.rangeSurpluses,
+              today,
+            }),
+          }
+        : {}),
     };
   }
 }

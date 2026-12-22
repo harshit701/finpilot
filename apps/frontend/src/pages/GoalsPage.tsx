@@ -1,3 +1,6 @@
+import { useFeatures } from '../features/FeaturesContext';
+import { WhatIfPanel } from '../whatif/WhatIfPanel';
+import { rangeText } from '../whatif/copy';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ApiError } from '../api/client';
 import {
@@ -534,6 +537,9 @@ function GoalCard({
           ))}
         </div>
       )}
+      {active && goal.dateRange && rangeText(goal.dateRange) && (
+        <p className="goal-sub goal-range">{rangeText(goal.dateRange)}</p>
+      )}
 
       {showIncomplete && (
         <div className="goal-incomplete">
@@ -614,6 +620,7 @@ function GoalCard({
 }
 
 export function GoalsPage() {
+  const features = useFeatures();
   const [data, setData] = useState<GoalList | null>(null);
   const [state, setState] = useState<'loading' | 'error' | 'ready'>('loading');
   const [editing, setEditing] = useState<Goal | null>(null);
@@ -750,6 +757,8 @@ export function GoalsPage() {
               void load(true);
             }}
           />
+
+          {features.whatIf && <WhatIfPanel />}
         </>
       )}
 

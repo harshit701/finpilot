@@ -10,6 +10,7 @@ import {
   MinLength,
   Validate,
   ValidatorConstraint,
+  ValidateIf,
   ValidatorConstraintInterface,
 } from 'class-validator';
 import { isCalendarDate } from '../../common/calendar';
@@ -121,4 +122,26 @@ export class ExploreGoalQueryDto {
   @Min(-MAX_AMOUNT_MINOR)
   @Max(MAX_AMOUNT_MINOR)
   changeMinor!: number;
+}
+
+/** Story 12.5: one change the person chooses. Nothing suggests one. */
+export class WhatIfQueryDto {
+  @IsIn(['category', 'income', 'oneOff'])
+  change!: 'category' | 'income' | 'oneOff';
+
+  /** For a category change: one of the person's own spending categories. */
+  @ValidateIf((o: WhatIfQueryDto) => o.change === 'category')
+  @IsString()
+  categoryId?: string;
+
+  /**
+   * Paise. For category and income: the change per month, more (positive) or
+   * less (negative). For a one-off: positive is money going out, negative is
+   * money coming in.
+   */
+  @Type(() => Number)
+  @IsInt({ message: 'amountMinor must be a whole number of paise' })
+  @Min(-MAX_AMOUNT_MINOR)
+  @Max(MAX_AMOUNT_MINOR)
+  amountMinor!: number;
 }
