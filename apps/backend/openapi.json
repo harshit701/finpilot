@@ -53,6 +53,10 @@
         "properties": {},
         "type": "object"
       },
+      "HideLeakDto": {
+        "properties": {},
+        "type": "object"
+      },
       "LessonFeedbackDto": {
         "properties": {},
         "type": "object"
@@ -1704,6 +1708,54 @@
         ]
       }
     },
+    "/api/v1/money-leaks": {
+      "get": {
+        "operationId": "LeaksController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Leaks"
+        ]
+      }
+    },
+    "/api/v1/money-leaks/hidden": {
+      "post": {
+        "operationId": "LeaksController_hide",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideLeakDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Leaks"
+        ]
+      }
+    },
     "/api/v1/observations": {
       "get": {
         "operationId": "ObservationsController_list",
@@ -2287,6 +2339,11 @@
         "CustomConstraint 1",
         "CustomConstraint 100000",
         "isOptional"
+      ]
+    },
+    "HideLeakDto": {
+      "key": [
+        "CustomConstraint /^leak\\.(charges|double)\\.[0-9a-f]{16}$/"
       ]
     },
     "LessonFeedbackDto": {

@@ -15,6 +15,7 @@ import { GoalsModule } from './goals/goals.module';
 import { ObservabilityModule } from './observability/observability.module';
 import { FeaturesModule } from './features/features.module';
 import { MerchantsModule } from './merchants/merchants.module';
+import { LeaksModule } from './leaks/leaks.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { MerchantsModule } from './merchants/merchants.module';
     GoalsModule,
     ObservabilityModule,
     MerchantsModule,
+    LeaksModule,
   ],
   controllers: [],
   providers: [],
