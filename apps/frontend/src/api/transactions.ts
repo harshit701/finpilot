@@ -14,6 +14,8 @@ export interface Transaction {
   /** Story 12.1, present only while merchant memory is on. */
   merchantKey?: string | null;
   categorySource?: 'USER' | 'MEMORY' | 'AI' | null;
+  /** Story 12.3, present only while the decoder is on. */
+  hasStatementCode?: boolean;
   /** Story 12.1: an edit gave this merchant a category other than the remembered one. */
   memoryPrompt?: { merchantKey: string; rememberedCategoryId: string; newCategoryId: string };
 }

@@ -25,6 +25,7 @@ import {
 import { FeaturesService } from '../features/features.service';
 import { MerchantsService } from '../merchants/merchants.service';
 import { merchantKey } from '../merchants/merchant-key';
+import { hasStatementCode } from '../understanding/decoder/codes';
 
 export interface TransactionView {
   id: string;
@@ -40,6 +41,8 @@ export interface TransactionView {
   /** Story 12.1, present only while merchant memory is on. */
   merchantKey?: string | null;
   categorySource?: 'USER' | 'MEMORY' | 'AI' | null;
+  /** Story 12.3, present only while the decoder is on: offer "What does this mean?". */
+  hasStatementCode?: boolean;
   /**
    * Story 12.1: set after an edit gives this merchant a category other than
    * the remembered one, so the app can ask whether to use the new one from
@@ -119,6 +122,9 @@ export class TransactionsService {
     if (this.memoryOn) {
       out.merchantKey = row.merchantKey;
       out.categorySource = row.categorySource;
+    }
+    if (this.features.enabled('statementDecoder')) {
+      out.hasStatementCode = hasStatementCode(row.note);
     }
     return out;
   }

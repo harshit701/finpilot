@@ -16,7 +16,10 @@
  * test suite, in both its general form and a personalised form.
  */
 
-export type ContentGroup = 'essentials' | 'concepts' | 'observations' | 'copy';
+import { DECODER_CATALOG } from '../decoder/decoder-catalog';
+
+export type ContentGroup =
+  'essentials' | 'concepts' | 'observations' | 'copy' | 'decoder';
 
 export interface CatalogEntry {
   key: string;
@@ -352,5 +355,9 @@ Setting one against the other is how people describe their overall position. Fin
     template: `Nothing was recorded for {{what}} in the previous {{unit}}, so there is no earlier figure to set it against.`,
   },
 ];
+
+// Story 12.3: statement decoder entries live in their own file and are
+// seeded, versioned and reviewed like everything else here.
+CATALOG.push(...DECODER_CATALOG);
 
 export const CATALOG_BY_KEY = new Map(CATALOG.map((e) => [e.key, e]));

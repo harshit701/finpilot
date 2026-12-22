@@ -546,3 +546,14 @@ model LessonFeedback {
   @@unique([userId, contentKey, contentVersion])
   @@map("lesson_feedback")
 }
+
+/// Story 12.3: statement codes the decoder has no entry for yet, so new
+/// entries can be written. The code alone: no person, amount or name.
+model DecoderUnknownCode {
+  code        String   @id
+  seenCount   Int      @default(1) @map("seen_count")
+  firstSeenAt DateTime @default(now()) @map("first_seen_at")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at")
+
+  @@map("decoder_unknown_codes")
+}

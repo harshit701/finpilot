@@ -4,6 +4,7 @@ import type { Category, CategoryType } from '../api/categories';
 import { deleteTransaction, updateTransaction, type Transaction, type TransactionPatch } from '../api/transactions';
 import { rememberMerchant } from '../api/merchants';
 import { MERCHANT_COPY } from '../merchants/copy';
+import { DecoderPanel } from '../decoder/DecoderPanel';
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, paiseToRupees, parseAmount } from '../money';
 import { entryKindLabel, entryKindShort } from '../pages/categoryCopy';
@@ -271,6 +272,7 @@ export function EditTransactionDialog({
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
+            {txn.hasStatementCode && <DecoderPanel transactionId={txn.id} />}
           </div>
 
           {formError && (

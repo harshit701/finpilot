@@ -766,6 +766,34 @@
         ]
       }
     },
+    "/api/v1/decoder/entries/{id}": {
+      "get": {
+        "operationId": "DecoderController_forEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Decoder"
+        ]
+      }
+    },
     "/api/v1/education": {
       "get": {
         "operationId": "EducationController_list",
