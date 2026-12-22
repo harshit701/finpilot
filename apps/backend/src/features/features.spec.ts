@@ -3,8 +3,11 @@ import { FeaturesService } from './features.service';
 import { FEATURE_NAMES, isOn } from './features';
 
 describe('feature switches (R10)', () => {
+  // A stub, so the switches set in the shell running the tests do not leak in.
   const make = (env: Record<string, string>) =>
-    new FeaturesService(new ConfigService(env));
+    new FeaturesService({
+      get: (key: string) => env[key],
+    } as unknown as ConfigService);
 
   it('are all off when nothing is set', () => {
     const all = make({}).all();
