@@ -6,7 +6,7 @@ describe('goal dates as a range (Story 12.6)', () => {
   it('gives about five months for six steady months of ₹8,000 left and ₹40,000 needed (test 1)', () => {
     const r = buildRange({
       remainingMinor: 4_000_000,
-      surpluses: Array(6).fill(800_000),
+      surpluses: Array<number>(6).fill(800_000),
       today,
     });
     expect(r).toEqual(
@@ -64,7 +64,7 @@ describe('goal dates as a range (Story 12.6)', () => {
   it('uses only the last six months', () => {
     const r = buildRange({
       remainingMinor: 4_000_000,
-      surpluses: [-9_000_000, ...Array(6).fill(800_000)],
+      surpluses: [-9_000_000, ...Array<number>(6).fill(800_000)],
       today,
     });
     expect(r).toEqual(
