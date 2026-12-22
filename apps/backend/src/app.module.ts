@@ -13,6 +13,8 @@ import { DeclarationModule } from './declaration/declaration.module';
 import { CompletenessModule } from './completeness/completeness.module';
 import { GoalsModule } from './goals/goals.module';
 import { ObservabilityModule } from './observability/observability.module';
+import { FeaturesModule } from './features/features.module';
+import { MerchantsModule } from './merchants/merchants.module';
 
 @Module({
   imports: [
@@ -24,6 +26,7 @@ import { ObservabilityModule } from './observability/observability.module';
         limit: 4,
       },
     ]),
+    FeaturesModule,
     AuthModule,
     UsersModule,
     PrivacyModule,
@@ -36,6 +39,7 @@ import { ObservabilityModule } from './observability/observability.module';
     CompletenessModule,
     GoalsModule,
     ObservabilityModule,
+    MerchantsModule,
   ],
   controllers: [],
   providers: [],

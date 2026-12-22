@@ -49,6 +49,10 @@
         "properties": {},
         "type": "object"
       },
+      "ForgetMerchantDto": {
+        "properties": {},
+        "type": "object"
+      },
       "LoginUserDto": {
         "properties": {},
         "type": "object"
@@ -66,6 +70,10 @@
         "type": "object"
       },
       "RegisterUserDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RememberMerchantDto": {
         "properties": {},
         "type": "object"
       },
@@ -811,6 +819,25 @@
         ]
       }
     },
+    "/api/v1/features": {
+      "get": {
+        "operationId": "FeaturesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Features"
+        ]
+      }
+    },
     "/api/v1/goals": {
       "get": {
         "operationId": "GoalsController_list",
@@ -1522,6 +1549,81 @@
         ]
       }
     },
+    "/api/v1/merchants/memory": {
+      "delete": {
+        "operationId": "MerchantsController_forget",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetMerchantDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Merchants"
+        ]
+      },
+      "put": {
+        "operationId": "MerchantsController_remember",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RememberMerchantDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Merchants"
+        ]
+      }
+    },
+    "/api/v1/merchants/suggestion": {
+      "get": {
+        "operationId": "MerchantsController_suggestion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Merchants"
+        ]
+      }
+    },
     "/api/v1/observations": {
       "get": {
         "operationId": "ObservationsController_list",
@@ -1999,6 +2101,10 @@
         "CustomConstraint",
         "isOptional"
       ],
+      "categorySource": [
+        "CustomConstraint [\"USER\",\"MEMORY\"]",
+        "isOptional"
+      ],
       "clientRequestId": [
         "CustomConstraint",
         "CustomConstraint 64",
@@ -2059,6 +2165,16 @@
       "format": [
         "CustomConstraint [\"json\",\"csv\"]",
         "isOptional"
+      ]
+    },
+    "ForgetMerchantDto": {
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]"
+      ],
+      "merchantKey": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 40"
       ]
     },
     "GroupsQueryDto": {
@@ -2203,6 +2319,16 @@
         "isOptional"
       ]
     },
+    "MerchantSuggestionQueryDto": {
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]"
+      ],
+      "text": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 500"
+      ]
+    },
     "PatchRowDto": {
       "amount": [
         "CustomConstraint",
@@ -2269,6 +2395,19 @@
         "CustomConstraint /[a-z]/",
         "CustomConstraint 10",
         "CustomConstraint 64"
+      ]
+    },
+    "RememberMerchantDto": {
+      "categoryId": [
+        "CustomConstraint"
+      ],
+      "direction": [
+        "CustomConstraint [\"EXPENSE\",\"INCOME\"]"
+      ],
+      "merchantKey": [
+        "CustomConstraint",
+        "CustomConstraint 1",
+        "CustomConstraint 40"
       ]
     },
     "RequestResetDto": {

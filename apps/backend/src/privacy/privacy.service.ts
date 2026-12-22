@@ -75,6 +75,7 @@ export class PrivacyService {
       consents,
       deliveries,
       dismissals,
+      merchantMemories,
     ] = await Promise.all([
       this.prisma.category.findMany({
         where: { userId },
@@ -103,6 +104,10 @@ export class PrivacyService {
       }),
       this.prisma.educationDelivery.findMany({ where: { userId } }),
       this.prisma.observationDismissal.findMany({ where: { userId } }),
+      this.prisma.merchantMemory.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'asc' },
+      }),
     ]);
 
     return {
@@ -116,6 +121,7 @@ export class PrivacyService {
       consents,
       deliveries,
       dismissals,
+      merchantMemories,
     };
   }
 
@@ -206,6 +212,14 @@ export class PrivacyService {
         observationKey: o.observationKey,
         dismissedAt: o.dismissedAt.toISOString(),
       })),
+      // Story 12.1: how this person files each merchant.
+      merchantMemory: d.merchantMemories.map((m) => ({
+        merchantKey: m.merchantKey,
+        direction: m.direction,
+        category: nameOf.get(m.categoryId) ?? null,
+        confirmations: m.confirmations,
+        updatedAt: m.updatedAt.toISOString(),
+      })),
     };
   }
 
@@ -260,6 +274,7 @@ export class PrivacyService {
     if (!user) throw new NotFoundException();
 
     await this.prisma.$transaction([
+      this.prisma.merchantMemory.deleteMany({ where }),
       this.prisma.transaction.deleteMany({ where }),
       this.prisma.importRow.deleteMany({ where }),
       this.prisma.import.deleteMany({ where }),

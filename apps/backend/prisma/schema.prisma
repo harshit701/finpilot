@@ -42,6 +42,7 @@ model User {
   educationDeliveries    EducationDelivery[]
   observationDismissals  ObservationDismissal[]
   consentRecords         ConsentRecord[]
+  merchantMemories       MerchantMemory[]
 
   /// Activity timestamps recorded now so re-engagement email can be built
   /// later without a migration (Story 9.7). Never shown to the person.
@@ -153,6 +154,13 @@ model Transaction {
   importId          String?            @map("import_id")
   /// True once the person has edited an imported entry, so reversal can warn (Story 5.8).
   editedSinceImport Boolean            @default(false) @map("edited_since_import")
+  /// Story 12.1: who the entry was paid to or received from, with rail noise
+  /// removed (merchants/merchant-key.ts). Null for no text and for
+  /// person-to-person narrations, which are never grouped (R5).
+  merchantKey     String?              @map("merchant_key")
+  /// Story 12.1: where the category came from. Null on entries made before
+  /// Epic 12 and on uncategorised entries.
+  categorySource  CategorySource?      @map("category_source")
   deletedAt       DateTime?            @map("deleted_at")
   createdAt       DateTime             @default(now()) @map("created_at")
   updatedAt       DateTime             @updatedAt @map("updated_at")
@@ -166,7 +174,38 @@ model Transaction {
   @@index([userId, txnDate])
   @@index([userId, categoryId])
   @@index([userId, direction])
+  @@index([userId, merchantKey])
   @@map("transactions")
+}
+
+enum CategorySource {
+  /// The person chose it.
+  USER
+  /// The person confirmed what merchant memory suggested.
+  MEMORY
+  /// Reserved for Story 12.11; nothing sets it yet.
+  AI
+}
+
+/// Story 12.1: how this person files a merchant, per direction. Learned only
+/// from what the person chose or confirmed, used only for them, and only ever
+/// shown as a suggestion (R4).
+model MerchantMemory {
+  id            String               @id @default(uuid())
+  userId        String               @map("user_id")
+  merchantKey   String               @map("merchant_key")
+  direction     TransactionDirection
+  /// Plain id: a deleted category is read as no memory.
+  categoryId    String               @map("category_id")
+  /// How many times the person has filed this merchant under this category.
+  confirmations Int                  @default(1)
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, merchantKey, direction])
+  @@map("merchant_memories")
 }
 
 // ---------------------------------------------------------------------------

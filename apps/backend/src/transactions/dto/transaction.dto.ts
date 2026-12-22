@@ -86,6 +86,14 @@ export class CreateTransactionDto {
   @IsString()
   @MaxLength(64)
   clientRequestId?: string;
+
+  /**
+   * Story 12.1, read only while merchant memory is on: MEMORY when the person
+   * confirmed a remembered category, USER (the default) when they chose it.
+   */
+  @IsOptional()
+  @IsIn(['USER', 'MEMORY'])
+  categorySource?: 'USER' | 'MEMORY';
 }
 
 /** Edit: any subset of these. Direction is deliberately absent and, with whitelist + forbidNonWhitelisted, is rejected. */

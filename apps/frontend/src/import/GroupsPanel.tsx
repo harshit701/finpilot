@@ -1,3 +1,4 @@
+import { MERCHANT_COPY } from '../merchants/copy';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { createCategory, type Category, type CategoryType } from '../api/categories';
@@ -50,7 +51,11 @@ function GroupCard({
       </div>
       {suggested && group.state === 'none' && (
         <div className="imp-suggest">
-          <span className="muted">{COPY.catSuggested(suggested.name)}</span>
+          <span className="muted">
+            {group.suggestion?.source === 'memory'
+              ? MERCHANT_COPY.importFromMemory(suggested.name)
+              : COPY.catSuggested(suggested.name)}
+          </span>
           <button type="button" className="link-btn" disabled={busy} onClick={() => setChoice(suggested.id)}>
             {COPY.catUseSuggestion}
           </button>

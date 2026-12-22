@@ -11,6 +11,11 @@ export interface Transaction {
   note: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Story 12.1, present only while merchant memory is on. */
+  merchantKey?: string | null;
+  categorySource?: 'USER' | 'MEMORY' | 'AI' | null;
+  /** Story 12.1: an edit gave this merchant a category other than the remembered one. */
+  memoryPrompt?: { merchantKey: string; rememberedCategoryId: string; newCategoryId: string };
 }
 
 export type TransactionSort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
@@ -57,6 +62,8 @@ export interface NewTransaction {
   note?: string | null;
   /** Same key on a retry returns the original entry instead of a second one. */
   clientRequestId: string;
+  /** Story 12.1: MEMORY when the person confirmed a remembered category. */
+  categorySource?: 'USER' | 'MEMORY';
 }
 
 export interface SuggestedCategory {

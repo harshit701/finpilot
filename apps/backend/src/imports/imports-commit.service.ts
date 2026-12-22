@@ -7,6 +7,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { FeaturesService } from '../features/features.service';
+import { MerchantsService } from '../merchants/merchants.service';
+import { merchantKey } from '../merchants/merchant-key';
 import { Prisma } from '../generated/prisma/client';
 import type { Import } from '../generated/prisma/client';
 import { fromDateOnly } from '../common/calendar';
@@ -45,6 +48,8 @@ export class ImportsCommitService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly rows: ImportRowsService,
+    private readonly features: FeaturesService,
+    private readonly merchants: MerchantsService,
   ) {}
 
   private async owned(userId: string, id: string): Promise<Import> {
@@ -194,6 +199,7 @@ export class ImportsCommitService {
             ).map((c) => c.id),
           );
 
+          const memoryOn = this.features.enabled('merchantMemory');
           const data: Prisma.TransactionCreateManyInput[] = staged.map((r) => {
             // Each row is held to the manual-entry rules once more: a row that
             // no longer passes stops the whole commit.
@@ -225,6 +231,17 @@ export class ImportsCommitService {
                 r.parsedCategoryId && cats.has(r.parsedCategoryId)
                   ? r.parsedCategoryId
                   : null,
+              ...(memoryOn
+                ? {
+                    merchantKey: merchantKey(r.parsedDescription),
+                    // Every category in an import was set or accepted by the
+                    // person in the review (Story 5.6).
+                    categorySource:
+                      r.parsedCategoryId && cats.has(r.parsedCategoryId)
+                        ? ('USER' as const)
+                        : null,
+                  }
+                : {}),
             };
           });
 
@@ -233,6 +250,7 @@ export class ImportsCommitService {
               data: data.slice(i, i + INSERT_CHUNK),
             });
           }
+          if (memoryOn) await this.learnFromCommit(tx, userId, data);
           await tx.$executeRaw`
             UPDATE "import_rows" SET "transaction_id" = "id"
             WHERE "import_id" = ${id} AND "user_id" = ${userId}
@@ -275,6 +293,36 @@ export class ImportsCommitService {
       throw new UserFacingException(
         'Nothing was added because the import could not be completed. Your entries are unchanged, so you can try again.',
       );
+    }
+  }
+
+  /**
+   * Story 12.1: the categories the person settled on in the review teach
+   * merchant memory, one choice per merchant (the most used in this file).
+   * A merchant already remembered differently keeps its memory.
+   */
+  private async learnFromCommit(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    data: Prisma.TransactionCreateManyInput[],
+  ) {
+    const tally = new Map<string, Map<string, number>>();
+    for (const d of data) {
+      if (!d.merchantKey || !d.categoryId) continue;
+      const k = `${d.direction}|${d.merchantKey}`;
+      const m = tally.get(k) ?? new Map<string, number>();
+      m.set(d.categoryId, (m.get(d.categoryId) ?? 0) + 1);
+      tally.set(k, m);
+    }
+    for (const [k, m] of tally) {
+      const [direction, key] = k.split(/\|(.*)/s) as [
+        'EXPENSE' | 'INCOME',
+        string,
+      ];
+      const best = [...m.entries()].sort(
+        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+      )[0][0];
+      await this.merchants.learn(tx, userId, key, direction, best);
     }
   }
 

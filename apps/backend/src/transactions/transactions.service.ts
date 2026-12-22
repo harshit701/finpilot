@@ -22,6 +22,9 @@ import {
   TransactionSort,
   UpdateTransactionDto,
 } from './dto/transaction.dto';
+import { FeaturesService } from '../features/features.service';
+import { MerchantsService } from '../merchants/merchants.service';
+import { merchantKey } from '../merchants/merchant-key';
 
 export interface TransactionView {
   id: string;
@@ -34,6 +37,19 @@ export interface TransactionView {
   importId: string | null;
   createdAt: Date;
   updatedAt: Date;
+  /** Story 12.1, present only while merchant memory is on. */
+  merchantKey?: string | null;
+  categorySource?: 'USER' | 'MEMORY' | 'AI' | null;
+  /**
+   * Story 12.1: set after an edit gives this merchant a category other than
+   * the remembered one, so the app can ask whether to use the new one from
+   * now on. Past entries never change.
+   */
+  memoryPrompt?: {
+    merchantKey: string;
+    rememberedCategoryId: string;
+    newCategoryId: string;
+  };
 }
 
 /** Usage window for category ordering: recent habits, not all-time. */
@@ -69,7 +85,15 @@ const isUniqueViolation = (err: unknown) =>
 
 @Injectable()
 export class TransactionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly features: FeaturesService,
+    private readonly merchants: MerchantsService,
+  ) {}
+
+  private get memoryOn() {
+    return this.features.enabled('merchantMemory');
+  }
 
   /**
    * The one place a transaction query is scoped. Every read goes through it,
@@ -81,7 +105,7 @@ export class TransactionsService {
   }
 
   private view(row: Transaction): TransactionView {
-    return {
+    const out: TransactionView = {
       id: row.id,
       amountMinor: Number(row.amountMinor),
       direction: row.direction,
@@ -92,6 +116,11 @@ export class TransactionsService {
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };
+    if (this.memoryOn) {
+      out.merchantKey = row.merchantKey;
+      out.categorySource = row.categorySource;
+    }
+    return out;
   }
 
   private async checkCategory(
@@ -123,6 +152,8 @@ export class TransactionsService {
       if (existing) return this.view(existing);
     }
 
+    const memoryOn = this.memoryOn;
+    const key = memoryOn ? merchantKey(dto.note) : null;
     try {
       const row = await this.prisma.transaction.create({
         data: {
@@ -133,9 +164,28 @@ export class TransactionsService {
           categoryId: dto.categoryId ?? null,
           note: dto.note ?? null,
           clientRequestId: dto.clientRequestId ?? null,
+          ...(memoryOn
+            ? {
+                merchantKey: key,
+                categorySource: dto.categoryId
+                  ? (dto.categorySource ?? 'USER')
+                  : null,
+              }
+            : {}),
         },
       });
       await this.recordActivity(userId);
+      // Filing an entry teaches memory; a differing choice is never applied
+      // silently (see MerchantsService.learn).
+      if (key && dto.categoryId) {
+        await this.merchants.learn(
+          this.prisma,
+          userId,
+          key,
+          dto.direction,
+          dto.categoryId,
+        );
+      }
       return this.view(row);
     } catch (err) {
       // Two simultaneous submits with one key: the loser returns the winner.
@@ -296,6 +346,13 @@ export class TransactionsService {
     if (dto.categoryId !== undefined) data.categoryId = dto.categoryId;
     if (dto.note !== undefined) data.note = dto.note;
     if (Object.keys(data).length === 0) return this.view(existing);
+    const memoryOn = this.memoryOn;
+    if (memoryOn) {
+      if (dto.note !== undefined) data.merchantKey = merchantKey(dto.note);
+      if (dto.categoryId !== undefined) {
+        data.categorySource = dto.categoryId ? 'USER' : null;
+      }
+    }
     // An edit to an imported entry is remembered, so undoing the import can
     // warn before it removes work the person has done since.
     if (existing.importId) data.editedSinceImport = true;
@@ -305,7 +362,28 @@ export class TransactionsService {
       where: { id: existing.id },
       data,
     });
-    return this.view(row);
+    const out = this.view(row);
+    const key =
+      memoryOn && dto.categoryId
+        ? (row.merchantKey ?? merchantKey(row.note))
+        : null;
+    if (key && dto.categoryId && dto.categoryId !== existing.categoryId) {
+      const remembered = await this.merchants.learn(
+        this.prisma,
+        userId,
+        key,
+        row.direction,
+        dto.categoryId,
+      );
+      if (remembered !== dto.categoryId) {
+        out.memoryPrompt = {
+          merchantKey: key,
+          rememberedCategoryId: remembered,
+          newCategoryId: dto.categoryId,
+        };
+      }
+    }
+    return out;
   }
 
   /** Soft delete: the row stays, hidden from every query, until undone. */

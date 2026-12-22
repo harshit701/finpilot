@@ -4,6 +4,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { FeaturesService } from '../features/features.service';
+import { MerchantsService } from '../merchants/merchants.service';
+import { merchantKey } from '../merchants/merchant-key';
 import { categoryAcceptsDirection } from '../categories/category-rules';
 import { Prisma } from '../generated/prisma/client';
 import type { Import } from '../generated/prisma/client';
@@ -86,7 +89,11 @@ interface StagedRow {
 
 @Injectable()
 export class ImportRowsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly features: FeaturesService,
+    private readonly merchants: MerchantsService,
+  ) {}
 
   private async owned(userId: string, id: string): Promise<Import> {
     const row = await this.prisma.import.findFirst({ where: { id, userId } });
@@ -841,6 +848,26 @@ export class ImportRowsService {
     void names;
     const catById = new Map(cats.map((c) => [c.id, c]));
 
+    // Story 12.1: while merchant memory is on, a group whose merchant the
+    // person has filed before is suggested from that memory first.
+    const memoryOn = this.features.enabled('merchantMemory');
+    const memory = new Map<string, string>();
+    if (memoryOn) {
+      for (const dir of ['EXPENSE', 'INCOME'] as const) {
+        const keys = agg
+          .filter((g) => g.parsedDirection === dir)
+          .map((g) => merchantKey(g._min.parsedDescription))
+          .filter((k): k is string => k !== null);
+        const found = await this.merchants.remembered(
+          this.prisma,
+          userId,
+          keys,
+          dir,
+        );
+        for (const [k, c] of found) memory.set(`${dir}|${k}`, c);
+      }
+    }
+
     const all = agg.map((g) => {
       const key = g.similarityGroup ?? NO_GROUP;
       const dir = g.parsedDirection!;
@@ -854,15 +881,30 @@ export class ImportRowsService {
             ? 'assigned'
             : 'mixed';
       const tally = hist.get(`${dir}|${key}`);
-      let suggestion: { categoryId: string; matches: number } | null = null;
-      if (tally) {
+      let suggestion: {
+        categoryId: string;
+        matches: number;
+        source?: 'memory' | 'history';
+      } | null = null;
+      const mKey = memoryOn ? merchantKey(g._min.parsedDescription) : null;
+      const remembered = mKey ? memory.get(`${dir}|${mKey}`) : undefined;
+      if (remembered) {
+        suggestion = {
+          categoryId: remembered,
+          matches: tally?.get(remembered) ?? 0,
+          source: 'memory',
+        };
+      } else if (tally) {
         const best = [...tally.entries()]
           .filter(([cid]) => {
             const type = catById.get(cid)?.type;
             return type !== undefined && categoryAcceptsDirection(type, dir);
           })
           .sort((a, b) => b[1] - a[1])[0];
-        if (best) suggestion = { categoryId: best[0], matches: best[1] };
+        if (best) {
+          suggestion = { categoryId: best[0], matches: best[1] };
+          if (memoryOn) suggestion.source = 'history';
+        }
       }
       return {
         key,

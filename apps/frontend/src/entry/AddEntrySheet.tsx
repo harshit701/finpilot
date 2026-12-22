@@ -7,6 +7,9 @@ import { createTransaction, suggestedCategories, type SuggestedCategory } from '
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, parseAmount } from '../money';
 import { DatePicker } from '../components/DatePicker';
+import { useFeatures } from '../features/FeaturesContext';
+import { merchantSuggestion } from '../api/merchants';
+import { MERCHANT_COPY } from '../merchants/copy';
 
 interface Draft {
   /** What the entry is: spending, income, investing or a transfer. */
@@ -54,6 +57,12 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
+  // Story 12.1: a remembered category for the merchant in the note, offered
+  // and never applied until the person taps it (R4).
+  const { merchantMemory } = useFeatures();
+  const [remembered, setRemembered] = useState<string | null>(null);
+  const [fromMemory, setFromMemory] = useState(false);
+
   const amountRef = useRef<HTMLInputElement>(null);
   const opener = useRef<Element | null>(document.activeElement);
   // One key per entry: a double click or a retry after a failure re-sends the
@@ -95,6 +104,24 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
     };
   }, [direction, kind]);
 
+  useEffect(() => {
+    setRemembered(null);
+    const text = note.trim();
+    if (!merchantMemory || text === '') return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      merchantSuggestion(text, direction)
+        .then((s) => {
+          if (!cancelled) setRemembered(s.categoryId);
+        })
+        .catch(() => undefined);
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [merchantMemory, note, direction]);
+
   const close = useCallback(() => {
     onClose();
     const el = opener.current;
@@ -112,6 +139,12 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
   const today = todayInIST();
   const visible = showAll ? categories : categories.slice(0, VISIBLE_CHIPS);
   const selected = categories.find((c) => c.id === categoryId) ?? null;
+  const rememberedCategory = remembered ? (categories.find((c) => c.id === remembered) ?? null) : null;
+  const pickCategory = (id: string | null, viaMemory = false) => {
+    touch();
+    setCategoryId(id);
+    setFromMemory(viaMemory && id !== null);
+  };
 
   const changeKind = (next: CategoryType) => {
     if (next === kind) return;
@@ -149,6 +182,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
       setCategories((list) => [chip, ...list]);
       touch();
       setCategoryId(chip.id);
+      setFromMemory(false);
       setAdding(false);
       setNewName('');
       setNewNameError(null);
@@ -183,6 +217,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
         categoryId,
         note: note.trim() || null,
         clientRequestId: requestId.current,
+        ...(merchantMemory && categoryId ? { categorySource: fromMemory ? ('MEMORY' as const) : ('USER' as const) } : {}),
       });
 
       setConfirmation(`Saved ${formatRupees(parsed.paise)}${selected ? ` · ${selected.name}` : ''}`);
@@ -190,6 +225,8 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
       setAmount('');
       setNote('');
       setCategoryId(null);
+      setFromMemory(false);
+      setRemembered(null);
       setDate(null);
       setShowDate(false);
       onSaved();
@@ -285,10 +322,7 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
                 type="button"
                 className="chip"
                 aria-pressed={c.id === categoryId}
-                onClick={() => {
-                  touch();
-                  setCategoryId(c.id === categoryId ? null : c.id);
-                }}
+                onClick={() => pickCategory(c.id === categoryId ? null : c.id)}
               >
                 {c.name}
               </button>
@@ -386,6 +420,19 @@ export function AddEntrySheet({ onClose, onSaved }: Props) {
                 setNote(e.target.value);
               }}
             />
+            {rememberedCategory &&
+              (categoryId === rememberedCategory.id && fromMemory ? (
+                <p className="hint" role="status">
+                  {MERCHANT_COPY.usingRemembered(rememberedCategory.name)}
+                </p>
+              ) : categoryId === null ? (
+                <p className="hint" role="status">
+                  {MERCHANT_COPY.remembered(rememberedCategory.name)}{' '}
+                  <button type="button" className="link-btn" onClick={() => pickCategory(rememberedCategory.id, true)}>
+                    {MERCHANT_COPY.useRemembered}
+                  </button>
+                </p>
+              ) : null)}
           </div>
         </div>
 

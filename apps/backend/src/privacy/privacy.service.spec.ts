@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CONSENT_VERSION } from './consent.content';
 
 const TABLES = [
+  'merchantMemory',
   'transaction',
   'importRow',
   'import',

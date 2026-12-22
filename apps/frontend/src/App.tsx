@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { AppShell } from './components/AppShell';
+import { FeaturesProvider } from './features/FeaturesContext';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { DeclarationGuidePage } from './pages/DeclarationGuidePage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -30,7 +31,13 @@ export default function App() {
           <Route path="/verify" element={<VerifyEmailPage />} />
           <Route element={<ProtectedRoute />}>
           <Route path="/declaration" element={<DeclarationGuidePage />} />
-            <Route element={<AppShell />}>
+            <Route
+              element={
+                <FeaturesProvider>
+                  <AppShell />
+                </FeaturesProvider>
+              }
+            >
               <Route path="/" element={<DashboardPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/add" element={<Navigate to="/" replace />} />

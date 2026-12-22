@@ -254,7 +254,8 @@ export interface ImportGroup {
   totalMinor: number;
   state: 'none' | 'assigned' | 'mixed';
   categoryId: string | null;
-  suggestion: { categoryId: string; matches: number } | null;
+  /** source is present while merchant memory is on (Story 12.1). */
+  suggestion: { categoryId: string; matches: number; source?: 'memory' | 'history' } | null;
 }
 
 export interface GroupsPage {

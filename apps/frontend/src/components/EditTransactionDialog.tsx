@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { ApiError } from '../api/client';
 import type { Category, CategoryType } from '../api/categories';
 import { deleteTransaction, updateTransaction, type Transaction, type TransactionPatch } from '../api/transactions';
+import { rememberMerchant } from '../api/merchants';
+import { MERCHANT_COPY } from '../merchants/copy';
 import { formatDay, todayInIST } from '../dates';
 import { formatRupees, paiseToRupees, parseAmount } from '../money';
 import { entryKindLabel, entryKindShort } from '../pages/categoryCopy';
@@ -77,6 +79,9 @@ export function EditTransactionDialog({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // Story 12.1: the saved entry, held while the person is asked whether the
+  // new category should apply to this merchant from now on.
+  const [asking, setAsking] = useState<Transaction | null>(null);
 
   const amountRef = useRef<HTMLInputElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
@@ -135,7 +140,8 @@ export function EditTransactionDialog({
     setSubmitting(true);
     try {
       const updated = await updateTransaction(txn.id, patch);
-      finish(() => onSaved(updated));
+      if (updated.memoryPrompt) setAsking(updated);
+      else finish(() => onSaved(updated));
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         if (/categor/i.test(err.message)) {
@@ -157,6 +163,43 @@ export function EditTransactionDialog({
   };
 
   const categoryName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? 'Uncategorised';
+
+  const answer = async (yes: boolean) => {
+    const saved = asking;
+    const prompt = saved?.memoryPrompt;
+    if (!saved || !prompt) return;
+    if (yes) {
+      try {
+        await rememberMerchant(prompt.merchantKey, saved.direction, prompt.newCategoryId);
+      } catch {
+        // The entry itself is saved either way; memory simply stays as it was.
+      }
+    }
+    finish(() => onSaved(saved));
+  };
+
+  if (asking?.memoryPrompt) {
+    const prompt = asking.memoryPrompt;
+    return (
+      <div className="modal-backdrop">
+        <div className="modal card" role="dialog" aria-modal="true" aria-labelledby="memory-ask-title">
+          <b id="memory-ask-title">{MERCHANT_COPY.askTitle}</b>
+          <p className="muted">{MERCHANT_COPY.askBody(prompt.merchantKey, categoryName(prompt.newCategoryId))}</p>
+          <div className="edit-actions">
+            <span />
+            <span className="edit-actions-end">
+              <button type="button" className="link-btn" onClick={() => void answer(false)}>
+                {MERCHANT_COPY.askNo}
+              </button>
+              <button type="button" className="edit-save" autoFocus onClick={() => void answer(true)}>
+                {MERCHANT_COPY.askYes}
+              </button>
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
