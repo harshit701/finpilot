@@ -12,6 +12,8 @@ import { LessonsController } from './lessons/lessons.controller';
 import { LessonsService } from './lessons/lessons.service';
 import { DecoderController } from './decoder/decoder.controller';
 import { DecoderService } from './decoder/decoder.service';
+import { ChecksController } from './checks/checks.controller';
+import { ChecksService } from './checks/checks.service';
 
 /** Epic 7: the content store, concept education and situational observations. */
 @Module({
@@ -21,6 +23,7 @@ import { DecoderService } from './decoder/decoder.service';
     ObservationsController,
     LessonsController,
     DecoderController,
+    ChecksController,
   ],
   providers: [
     ContentService,
@@ -29,6 +32,7 @@ import { DecoderService } from './decoder/decoder.service';
     ObservationsService,
     LessonsService,
     DecoderService,
+    ChecksService,
   ],
   exports: [ContentService],
 })

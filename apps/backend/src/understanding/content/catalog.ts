@@ -17,9 +17,10 @@
  */
 
 import { DECODER_CATALOG } from '../decoder/decoder-catalog';
+import { CHECK_CATALOG } from '../checks/checks-catalog';
 
 export type ContentGroup =
-  'essentials' | 'concepts' | 'observations' | 'copy' | 'decoder';
+  'essentials' | 'concepts' | 'observations' | 'copy' | 'decoder' | 'check';
 
 export interface CatalogEntry {
   key: string;
@@ -359,5 +360,7 @@ Setting one against the other is how people describe their overall position. Fin
 // Story 12.3: statement decoder entries live in their own file and are
 // seeded, versioned and reviewed like everything else here.
 CATALOG.push(...DECODER_CATALOG);
+// Story 12.8: question wording for the optional checks after a lesson.
+CATALOG.push(...CHECK_CATALOG);
 
 export const CATALOG_BY_KEY = new Map(CATALOG.map((e) => [e.key, e]));

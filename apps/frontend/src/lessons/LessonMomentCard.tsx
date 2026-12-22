@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { getMomentLesson, markHelped, type MomentLesson } from '../api/lessons';
 import { LESSON_COPY } from './copy';
 import { useAuth } from '../auth/AuthContext';
+import { useFeatures } from '../features/FeaturesContext';
+import { LessonChecks } from '../checks/QuestionList';
 
 const SESSION_PREFIX = 'finpilot.lessonMoment.';
 
@@ -13,6 +15,7 @@ const SESSION_PREFIX = 'finpilot.lessonMoment.';
 export function LessonMomentCard() {
   // Keyed by person, so a second sign-in in the same tab never sees the first person's lesson.
   const { user } = useAuth();
+  const { lessonChecks } = useFeatures();
   const SESSION_KEY = `${SESSION_PREFIX}${user?.id ?? 'anon'}`;
   const [lesson, setLesson] = useState<MomentLesson | null>(null);
   const [closed, setClosed] = useState(false);
@@ -63,6 +66,7 @@ export function LessonMomentCard() {
       {lesson.paragraphs.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
+      {lessonChecks && <LessonChecks lessonKey={lesson.contentKey} />}
       <div className="edit-actions">
         {helped ? (
           <span className="muted" role="status">

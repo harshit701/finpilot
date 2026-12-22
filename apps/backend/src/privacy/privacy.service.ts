@@ -78,6 +78,7 @@ export class PrivacyService {
       merchantMemories,
       lessonMoments,
       lessonFeedback,
+      checkAnswers,
     ] = await Promise.all([
       this.prisma.category.findMany({
         where: { userId },
@@ -118,6 +119,10 @@ export class PrivacyService {
         where: { userId },
         orderBy: { createdAt: 'asc' },
       }),
+      this.prisma.checkAnswer.findMany({
+        where: { userId },
+        orderBy: { answeredAt: 'asc' },
+      }),
     ]);
 
     return {
@@ -134,6 +139,7 @@ export class PrivacyService {
       merchantMemories,
       lessonMoments,
       lessonFeedback,
+      checkAnswers,
     };
   }
 
@@ -245,6 +251,15 @@ export class PrivacyService {
         helped: l.helped,
         createdAt: l.createdAt.toISOString(),
       })),
+      // Story 12.8: answers to the optional questions, for review timing.
+      checkAnswers: d.checkAnswers.map((c) => ({
+        questionKey: c.questionKey,
+        questionVersion: c.questionVersion,
+        choice: c.choice,
+        correct: c.correct,
+        answeredAt: c.answeredAt.toISOString(),
+        nextDueOn: fromDateOnly(c.nextDueOn),
+      })),
     };
   }
 
@@ -302,6 +317,7 @@ export class PrivacyService {
       this.prisma.merchantMemory.deleteMany({ where }),
       this.prisma.lessonMoment.deleteMany({ where }),
       this.prisma.lessonFeedback.deleteMany({ where }),
+      this.prisma.checkAnswer.deleteMany({ where }),
       this.prisma.transaction.deleteMany({ where }),
       this.prisma.importRow.deleteMany({ where }),
       this.prisma.import.deleteMany({ where }),

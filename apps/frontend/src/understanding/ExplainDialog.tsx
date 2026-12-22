@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { getEducation, stopSuggesting, type EducationArticle } from '../api/understanding';
 import { COPY } from './copy';
+import { useFeatures } from '../features/FeaturesContext';
+import { LessonChecks } from '../checks/QuestionList';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled])';
 
@@ -41,6 +43,7 @@ interface Props {
  * failure here is stated calmly and never leaves an empty box or a raw key.
  */
 export function ExplainDialog({ contentKey, onClose, allowStop, onStopped, inLearn }: Props) {
+  const { lessonChecks } = useFeatures();
   const [article, setArticle] = useState<EducationArticle | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [stopped, setStopped] = useState(false);
@@ -102,6 +105,7 @@ export function ExplainDialog({ contentKey, onClose, allowStop, onStopped, inLea
           {status === 'loading' && <p className="muted">{COPY.loadingExplanation}</p>}
           {status === 'unavailable' && <p>{COPY.explanationUnavailable}</p>}
           {status === 'ready' && article?.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+          {status === 'ready' && lessonChecks && <LessonChecks lessonKey={contentKey} />}
         </div>
         {stopped && <p className="muted explain-note">{COPY.stopped}</p>}
         <div className="explain-actions">

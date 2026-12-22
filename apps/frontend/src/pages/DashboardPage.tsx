@@ -14,6 +14,7 @@ import { ObservationsSection } from '../understanding/ObservationsSection';
 import { useFeatures } from '../features/FeaturesContext';
 import { LessonMomentCard } from '../lessons/LessonMomentCard';
 import { MoneyLeaksCard } from '../leaks/MoneyLeaksCard';
+import { DueChecksCard } from '../checks/QuestionList';
 import { COPY, emptyPeriodBody, emptyPeriodTitle, transferLine } from '../understanding/copy';
 
 const LENS_KEY = 'finpilot.dashboard.lens';
@@ -403,6 +404,8 @@ export function DashboardPage() {
                     {features.timelyLessons && <LessonMomentCard />}
 
                     {features.moneyLeaks && <MoneyLeaksCard refreshKey={entryVersion} />}
+
+                    {features.lessonChecks && <DueChecksCard />}
 
                     <ComparisonCard period={data.period} comparison={data.comparison} />
 

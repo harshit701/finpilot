@@ -5,6 +5,10 @@
         "properties": {},
         "type": "object"
       },
+      "AnswerDto": {
+        "properties": {},
+        "type": "object"
+      },
       "AssignGroupDto": {
         "properties": {},
         "type": "object"
@@ -494,6 +498,73 @@
         ],
         "tags": [
           "Categories"
+        ]
+      }
+    },
+    "/api/v1/checks/answers": {
+      "post": {
+        "operationId": "ChecksController_answer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Checks"
+        ]
+      }
+    },
+    "/api/v1/checks/due": {
+      "get": {
+        "operationId": "ChecksController_due",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Checks"
+        ]
+      }
+    },
+    "/api/v1/checks/lessons/{contentKey}": {
+      "get": {
+        "operationId": "ChecksController_forLesson",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Checks"
         ]
       }
     },
@@ -2127,6 +2198,15 @@
         "CustomConstraint"
       ]
     },
+    "AnswerDto": {
+      "choice": [
+        "CustomConstraint",
+        "CustomConstraint 40"
+      ],
+      "questionKey": [
+        "CustomConstraint /^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$/"
+      ]
+    },
     "AssignGroupDto": {
       "categoryId": [
         "CustomConstraint",
@@ -2353,6 +2433,11 @@
       "contentVersion": [
         "CustomConstraint",
         "CustomConstraint 1"
+      ]
+    },
+    "LessonParams": {
+      "contentKey": [
+        "CustomConstraint /^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$/"
       ]
     },
     "ListTransactionsQueryDto": {

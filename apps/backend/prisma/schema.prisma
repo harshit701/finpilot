@@ -45,6 +45,7 @@ model User {
   merchantMemories       MerchantMemory[]
   lessonMoments          LessonMoment[]
   lessonFeedback         LessonFeedback[]
+  checkAnswers           CheckAnswer[]
 
   /// Activity timestamps recorded now so re-engagement email can be built
   /// later without a migration (Story 9.7). Never shown to the person.
@@ -556,4 +557,26 @@ model DecoderUnknownCode {
   lastSeenAt  DateTime @default(now()) @map("last_seen_at")
 
   @@map("decoder_unknown_codes")
+}
+
+/// Story 12.8: one answer to an optional question after a lesson, and when
+/// that question comes back. The latest row per question is its schedule.
+/// Never shown back as a score, mark or streak (R7).
+model CheckAnswer {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  questionKey     String   @map("question_key")
+  questionVersion Int      @map("question_version")
+  choice          String
+  correct         Boolean
+  /// The gap chosen after this answer: D3, W2 or M2.
+  interval        String
+  answeredAt      DateTime @default(now()) @map("answered_at")
+  /// Calendar date (YYYY-MM-DD, IST) the question is asked again.
+  nextDueOn       DateTime @map("next_due_on") @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, questionKey, answeredAt])
+  @@map("check_answers")
 }

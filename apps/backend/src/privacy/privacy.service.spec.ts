@@ -9,6 +9,7 @@ const TABLES = [
   'merchantMemory',
   'lessonMoment',
   'lessonFeedback',
+  'checkAnswer',
   'transaction',
   'importRow',
   'import',
