@@ -53,6 +53,10 @@
         "properties": {},
         "type": "object"
       },
+      "LessonFeedbackDto": {
+        "properties": {},
+        "type": "object"
+      },
       "LoginUserDto": {
         "properties": {},
         "type": "object"
@@ -1549,6 +1553,54 @@
         ]
       }
     },
+    "/api/v1/lessons/helped": {
+      "post": {
+        "operationId": "LessonsController_helped",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonFeedbackDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ]
+      }
+    },
+    "/api/v1/lessons/moment": {
+      "get": {
+        "operationId": "LessonsController_moment",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Lessons"
+        ]
+      }
+    },
     "/api/v1/merchants/memory": {
       "delete": {
         "operationId": "MerchantsController_forget",
@@ -2188,6 +2240,15 @@
         "CustomConstraint 1",
         "CustomConstraint 100000",
         "isOptional"
+      ]
+    },
+    "LessonFeedbackDto": {
+      "contentKey": [
+        "CustomConstraint /^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$/"
+      ],
+      "contentVersion": [
+        "CustomConstraint",
+        "CustomConstraint 1"
       ]
     },
     "ListTransactionsQueryDto": {

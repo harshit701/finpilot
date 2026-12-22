@@ -11,6 +11,8 @@ import { formatRupees } from '../money';
 import { ComparisonCard } from '../understanding/ComparisonCard';
 import { HelpButton } from '../understanding/ExplainDialog';
 import { ObservationsSection } from '../understanding/ObservationsSection';
+import { useFeatures } from '../features/FeaturesContext';
+import { LessonMomentCard } from '../lessons/LessonMomentCard';
 import { COPY, emptyPeriodBody, emptyPeriodTitle, transferLine } from '../understanding/copy';
 
 const LENS_KEY = 'finpilot.dashboard.lens';
@@ -153,6 +155,7 @@ function Breakdown({
 export function DashboardPage() {
   const { user } = useAuth();
   const { openEntry, entryVersion } = useEntry();
+  const features = useFeatures();
   const [params, setParams] = useSearchParams();
   const rawAnchor = params.get('anchor') ?? '';
   const anchor = DATE_RE.test(rawAnchor) ? rawAnchor : undefined;
@@ -395,6 +398,8 @@ export function DashboardPage() {
                     </section>
 
                     <ObservationsSection period={period} anchor={anchor} refreshKey={entryVersion} />
+
+                    {features.timelyLessons && <LessonMomentCard />}
 
                     <ComparisonCard period={data.period} comparison={data.comparison} />
 

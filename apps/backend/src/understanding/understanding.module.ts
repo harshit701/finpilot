@@ -8,16 +8,19 @@ import { EducationController } from './education/education.controller';
 import { EducationService } from './education/education.service';
 import { ObservationsController } from './observations/observations.controller';
 import { ObservationsService } from './observations/observations.service';
+import { LessonsController } from './lessons/lessons.controller';
+import { LessonsService } from './lessons/lessons.service';
 
 /** Epic 7: the content store, concept education and situational observations. */
 @Module({
   imports: [PrismaModule, CompletenessModule, DeclarationModule],
-  controllers: [EducationController, ObservationsController],
+  controllers: [EducationController, ObservationsController, LessonsController],
   providers: [
     ContentService,
     FiguresService,
     EducationService,
     ObservationsService,
+    LessonsService,
   ],
   exports: [ContentService],
 })

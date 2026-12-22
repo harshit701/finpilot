@@ -76,6 +76,8 @@ export class PrivacyService {
       deliveries,
       dismissals,
       merchantMemories,
+      lessonMoments,
+      lessonFeedback,
     ] = await Promise.all([
       this.prisma.category.findMany({
         where: { userId },
@@ -108,6 +110,14 @@ export class PrivacyService {
         where: { userId },
         orderBy: { createdAt: 'asc' },
       }),
+      this.prisma.lessonMoment.findMany({
+        where: { userId },
+        orderBy: { shownAt: 'asc' },
+      }),
+      this.prisma.lessonFeedback.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'asc' },
+      }),
     ]);
 
     return {
@@ -122,6 +132,8 @@ export class PrivacyService {
       deliveries,
       dismissals,
       merchantMemories,
+      lessonMoments,
+      lessonFeedback,
     };
   }
 
@@ -220,6 +232,19 @@ export class PrivacyService {
         confirmations: m.confirmations,
         updatedAt: m.updatedAt.toISOString(),
       })),
+      // Story 12.7: lessons shown at a moment, and which ones helped.
+      lessonsShown: d.lessonMoments.map((l) => ({
+        contentKey: l.contentKey,
+        contentVersion: l.contentVersion,
+        trigger: l.trigger,
+        shownAt: l.shownAt.toISOString(),
+      })),
+      lessonsHelped: d.lessonFeedback.map((l) => ({
+        contentKey: l.contentKey,
+        contentVersion: l.contentVersion,
+        helped: l.helped,
+        createdAt: l.createdAt.toISOString(),
+      })),
     };
   }
 
@@ -275,6 +300,8 @@ export class PrivacyService {
 
     await this.prisma.$transaction([
       this.prisma.merchantMemory.deleteMany({ where }),
+      this.prisma.lessonMoment.deleteMany({ where }),
+      this.prisma.lessonFeedback.deleteMany({ where }),
       this.prisma.transaction.deleteMany({ where }),
       this.prisma.importRow.deleteMany({ where }),
       this.prisma.import.deleteMany({ where }),

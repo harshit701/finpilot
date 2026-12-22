@@ -7,6 +7,8 @@ import { CONSENT_VERSION } from './consent.content';
 
 const TABLES = [
   'merchantMemory',
+  'lessonMoment',
+  'lessonFeedback',
   'transaction',
   'importRow',
   'import',
