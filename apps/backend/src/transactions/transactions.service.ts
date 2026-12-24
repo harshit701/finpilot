@@ -120,7 +120,7 @@ export class TransactionsService {
 
     if (dto.clientRequestId) {
       const existing = await this.findByRequestId(userId, dto.clientRequestId);
-      if (existing) return this.view(existing);
+      if (existing) return this.view(this.sameRequestOrThrow(existing, dto));
     }
 
     try {
@@ -141,7 +141,7 @@ export class TransactionsService {
       // Two simultaneous submits with one key: the loser returns the winner.
       if (dto.clientRequestId && isUniqueViolation(err)) {
         const winner = await this.findByRequestId(userId, dto.clientRequestId);
-        if (winner) return this.view(winner);
+        if (winner) return this.view(this.sameRequestOrThrow(winner, dto));
       }
       throw err;
     }
@@ -154,6 +154,29 @@ export class TransactionsService {
       data: { lastTransactionAt: new Date() },
       select: { id: true },
     });
+  }
+
+  /**
+   * A request id identifies one submission. A retry of that submission gets the
+   * entry it already made; the same id with a different entry is refused
+   * instead of quietly returning the first one, which would drop the new entry
+   * without a word (QA re-test, still suspected). The date is compared only
+   * when the request gives one, since without it the date is "today" and a
+   * retry can arrive after midnight.
+   */
+  private sameRequestOrThrow(row: Transaction, dto: CreateTransactionDto) {
+    const same =
+      row.direction === dto.direction &&
+      row.amountMinor === BigInt(dto.amountMinor) &&
+      row.categoryId === (dto.categoryId ?? null) &&
+      row.note === (dto.note ?? null) &&
+      (dto.date === undefined || fromDateOnly(row.txnDate) === dto.date);
+    if (!same) {
+      throw new ConflictException(
+        'clientRequestId: this request id was already used for a different entry',
+      );
+    }
+    return row;
   }
 
   private findByRequestId(userId: string, clientRequestId: string) {

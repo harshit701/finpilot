@@ -326,6 +326,48 @@ describeDb('Transactions (e2e, real test database)', () => {
       expect(await prisma.transaction.count({ where: { userId } })).toBe(1);
     });
 
+    it('refuses one key reused for a different entry, and keeps the first (QA re-test)', async () => {
+      const { auth, userId } = await newUser();
+      const key = randomUUID();
+      const first = (
+        await post(auth, {
+          amountMinor: 100,
+          direction: 'EXPENSE',
+          note: 'tea',
+          clientRequestId: key,
+        }).expect(201)
+      ).body as Tx;
+
+      for (const changed of [
+        { amountMinor: 250, direction: 'EXPENSE', note: 'tea' },
+        { amountMinor: 100, direction: 'INCOME', note: 'tea' },
+        { amountMinor: 100, direction: 'EXPENSE', note: 'coffee' },
+        {
+          amountMinor: 100,
+          direction: 'EXPENSE',
+          note: 'tea',
+          date: '2026-01-02',
+        },
+      ]) {
+        const res = await post(auth, { ...changed, clientRequestId: key });
+        expect(res.status).toBe(409);
+        expect((res.body as { error: { code: string } }).error.code).toBe(
+          'CONFLICT',
+        );
+      }
+
+      // An exact retry still gets the original back.
+      const retry = await post(auth, {
+        amountMinor: 100,
+        direction: 'EXPENSE',
+        note: 'tea',
+        clientRequestId: key,
+      });
+      expect([200, 201]).toContain(retry.status);
+      expect((retry.body as Tx).id).toBe(first.id);
+      expect(await prisma.transaction.count({ where: { userId } })).toBe(1);
+    });
+
     it('keeps two different keys as two transactions', async () => {
       const { auth, userId } = await newUser();
       await post(auth, {
