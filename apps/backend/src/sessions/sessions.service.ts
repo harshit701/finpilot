@@ -4,6 +4,13 @@ import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Session } from '../generated/prisma/client';
 
+/** The refresh token was rotated by another request while this one ran. */
+export class RefreshTokenAlreadyUsedError extends Error {
+  constructor() {
+    super('Refresh token already used');
+  }
+}
+
 @Injectable()
 export class SessionsService {
   constructor(
@@ -61,10 +68,15 @@ export class SessionsService {
         },
       });
 
-      await tx.session.update({
-        where: { id: currentSession.id },
+      // Claim the old row only if nobody else has rotated it in the meantime.
+      // Two refreshes with one token can both pass the earlier checks; the row
+      // lock makes the second one find it already claimed, so it is treated as
+      // reuse instead of quietly getting a second live token (QA re-test).
+      const claimed = await tx.session.updateMany({
+        where: { id: currentSession.id, replacedById: null, revokedAt: null },
         data: { replacedById: newSession.id },
       });
+      if (claimed.count !== 1) throw new RefreshTokenAlreadyUsedError();
 
       return newSession;
     });

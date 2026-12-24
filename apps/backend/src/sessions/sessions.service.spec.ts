@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access -- Prisma's client type is intentionally not reproduced here; these mocks are plain jest.fn()s, matching how the pre-existing register() tests in auth.service.spec.ts mock PrismaService. */
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
-import { SessionsService } from './sessions.service';
+import {
+  RefreshTokenAlreadyUsedError,
+  SessionsService,
+} from './sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Session } from '../generated/prisma/client';
 
@@ -100,6 +103,8 @@ describe('SessionsService', () => {
         createdAt: new Date(),
       };
 
+      prismaSessionUpdateMany.mockResolvedValue({ count: 1 });
+
       const result = await service.rotate(
         currentSession,
         'user-1',
@@ -115,11 +120,26 @@ describe('SessionsService', () => {
           }),
         }),
       );
-      expect(prismaSessionUpdate).toHaveBeenCalledWith({
-        where: { id: 'session-1' },
+      expect(prismaSessionUpdateMany).toHaveBeenCalledWith({
+        where: { id: 'session-1', replacedById: null, revokedAt: null },
         data: { replacedById: 'new-session' },
       });
       expect(result).toEqual({ id: 'new-session' });
+    });
+
+    it('refuses when another request already rotated the row, so the transaction rolls back', async () => {
+      prismaSessionUpdateMany.mockResolvedValue({ count: 0 });
+      const currentSession = {
+        id: 'session-1',
+        userId: 'user-1',
+        familyId: 'family-1',
+        replacedById: null,
+        revokedAt: null,
+      } as Session;
+
+      await expect(
+        service.rotate(currentSession, 'user-1', 'new-raw-token'),
+      ).rejects.toBeInstanceOf(RefreshTokenAlreadyUsedError);
     });
   });
 

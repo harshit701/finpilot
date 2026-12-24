@@ -18,7 +18,10 @@ import {
 } from './interfaces/jwt-payload.interface';
 import type { StringValue } from 'ms';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
-import { SessionsService } from '../sessions/sessions.service';
+import {
+  RefreshTokenAlreadyUsedError,
+  SessionsService,
+} from '../sessions/sessions.service';
 import type { AuthenticatedUser } from './types/authenticated-user.type';
 import { MailService } from '../mail/mail.service';
 import { AuthTokensService } from '../tokens/auth-tokens.service';
@@ -217,11 +220,19 @@ export class AuthService {
       user,
       session.familyId,
     );
-    const newSession = await this.sessionsService.rotate(
-      session,
-      user.id,
-      newRefreshToken,
-    );
+    let newSession: Awaited<ReturnType<SessionsService['rotate']>>;
+    try {
+      newSession = await this.sessionsService.rotate(
+        session,
+        user.id,
+        newRefreshToken,
+      );
+    } catch (err) {
+      if (!(err instanceof RefreshTokenAlreadyUsedError)) throw err;
+      // Lost the race to another refresh with the same token: reuse.
+      await this.sessionsService.revokeFamily(session.familyId);
+      throw new UnauthorizedException('Invalid Refresh Token');
+    }
     const accessToken = await this.generateAccessToken(user, newSession.id);
 
     return { accessToken, refreshToken: newRefreshToken };

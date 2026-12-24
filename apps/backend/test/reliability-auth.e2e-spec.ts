@@ -3,6 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import { useTestDatabase } from './support/test-db';
 import { bootApp } from './support/import-app';
+import {
+  RefreshTokenAlreadyUsedError,
+  SessionsService,
+} from '../src/sessions/sessions.service';
 
 const enabled = useTestDatabase();
 const describeDb = enabled ? describe : describe.skip;
@@ -160,6 +164,49 @@ describeDb('R2 auth and session (e2e)', () => {
         .expect((r) => expect([200, 204]).toContain(r.status));
       await http().get('/api/v1/users/me').set(auth).expect(401);
       await http().get('/api/v1/transactions').set(auth).expect(401);
+    });
+  });
+
+  describe('one refresh token gives at most one new token (QA re-test)', () => {
+    it('a second rotation of a row that was read before the first one committed is refused', async () => {
+      const { refreshToken } = await login();
+      const sessions = ctx.app.get(SessionsService);
+      // Both requests of a race read the row before either rotates it.
+      const seenByA = await sessions.findByRawToken(refreshToken);
+      const seenByB = await sessions.findByRawToken(refreshToken);
+      expect(seenByA?.replacedById).toBeNull();
+
+      const jwt = new JwtService();
+      const token = () =>
+        jwt.sign({ n: randomUUID() }, { secret: 'test-only', expiresIn: '1h' });
+
+      const first = await sessions.rotate(seenByA!, seenByA!.userId, token());
+      await expect(
+        sessions.rotate(seenByB!, seenByB!.userId, token()),
+      ).rejects.toBeInstanceOf(RefreshTokenAlreadyUsedError);
+
+      // The losing rotation left no extra live row behind.
+      const live = await ctx.prisma.session.count({
+        where: {
+          familyId: seenByA!.familyId,
+          replacedById: null,
+          revokedAt: null,
+        },
+      });
+      expect(live).toBe(1);
+      expect(first.familyId).toBe(seenByA!.familyId);
+    });
+
+    it('two refreshes with one token at once never both succeed', async () => {
+      const { refreshToken } = await login();
+      const send = () =>
+        http()
+          .post('/api/v1/auth/refresh')
+          .send({ refresh_token: refreshToken });
+      const results = await Promise.all([send(), send(), send()]);
+      expect(
+        results.filter((r) => r.status === 200).length,
+      ).toBeLessThanOrEqual(1);
     });
   });
 
