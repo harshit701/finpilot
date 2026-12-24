@@ -28,7 +28,7 @@ const MIN_PROXY_SECRET = 16;
 
 const str = (env: Env, key: string): string | undefined => {
   const value = env[key];
-  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
   const text = String(value).trim();
   return text === '' ? undefined : text;
 };
@@ -163,7 +163,11 @@ export function envProblems(env: Env): string[] {
   return problems;
 }
 
-/** For ConfigModule.forRoot({ validate }): throws with every problem listed. */
+/**
+ * Called first thing in main.ts: throws with every problem listed. Not wired
+ * into ConfigModule's validate, which would freeze the values at boot and
+ * change how settings are read while the app runs.
+ */
 export function validateEnv(env: Env): Env {
   if (str(env, 'NODE_ENV') === 'test') return env;
   const problems = envProblems(env);
