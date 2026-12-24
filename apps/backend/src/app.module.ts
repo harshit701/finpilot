@@ -13,10 +13,11 @@ import { DeclarationModule } from './declaration/declaration.module';
 import { CompletenessModule } from './completeness/completeness.module';
 import { GoalsModule } from './goals/goals.module';
 import { ObservabilityModule } from './observability/observability.module';
+import { validateEnv } from './config/env.validation';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ThrottlerModule.forRoot([
       {
         name: 'default',

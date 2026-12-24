@@ -6,6 +6,8 @@ const ORDER: Record<string, number> = {
   verbose: 0,
   debug: 1,
   log: 2,
+  // Common name for the same level; render.yaml sets LOG_LEVEL=info.
+  info: 2,
   warn: 3,
   error: 4,
   fatal: 5,
