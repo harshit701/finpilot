@@ -14,7 +14,7 @@ unticked line and no reason.
 - [ ] Branch protection on `main` requires the Backend and Frontend checks before a merge.
 - [ ] The latest QA report in Notion was run on this commit, or on one with no code changes since, and its verdict is ship. If not, every open Blocker and Critical has a written owner decision here:
 - [ ] Every migration since the previous release passed `npm run migrations:check` and has a rollback plan in its pull request. List them:
-- [ ] Production config is set: `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DATABASE_URL`, `TRUST_PROXY`, SMTP settings, `NODE_ENV=production`, `PROXY_SHARED_SECRET` (same value on Vercel and Render), and `ENABLE_API_DOCS` unset or `false`.
+- [ ] Production config is set: `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DATABASE_URL`, `TRUST_PROXY`, SMTP settings, `NODE_ENV=production`, `PROXY_SHARED_SECRET` (same value on Vercel and Render), `ENFORCE_CONSENT=true`, and `ENABLE_API_DOCS` unset or `false`.
 - [ ] `npm audit --omit=dev --audit-level=high` is clean in `apps/backend`, and `npm audit --audit-level=high` in `apps/frontend` (CI runs both).
 - [ ] Changelog written in plain language below.
 - [ ] Rollback plan: the previous build artefact is kept, and the database backup taken before this deploy is named here:

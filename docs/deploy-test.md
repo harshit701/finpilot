@@ -72,6 +72,9 @@ Later pushes to `main` deploy only after the GitHub Actions checks pass.
      except `GET /api/v1/health`, which Render's own check uses.
   Do step 2 before step 3, or the live app is refused until Vercel catches up.
   The value never goes in the repo.
+- **Consent:** the API refuses data routes until the current privacy wording is
+  accepted only when `ENFORCE_CONSENT=true` is set on Render. It is off by
+  default; set it before real users.
 - **API docs** are off (`NODE_ENV=production`).
 - If Neon's string includes `&channel_binding=require` and the migration step
   fails to connect, remove that part of `DATABASE_URL` and redeploy.
