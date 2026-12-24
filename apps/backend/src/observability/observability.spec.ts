@@ -116,4 +116,12 @@ describe('StructuredLogger (Story 9.7)', () => {
     logger.error('e');
     expect(lines.map((l) => JSON.parse(l).level)).toEqual(['warn', 'error']);
   });
+
+  it('reads LOG_LEVEL=info as log, the level render.yaml sets', () => {
+    const { logger, lines } = capture('info');
+    logger.debug('d');
+    logger.log('l');
+    logger.warn('w');
+    expect(lines.map((l) => JSON.parse(l).level)).toEqual(['log', 'warn']);
+  });
 });
