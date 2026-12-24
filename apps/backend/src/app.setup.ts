@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
 type Env = Record<string, string | undefined>;
@@ -62,6 +63,32 @@ export function securityHeaders(env: Env) {
   };
 }
 
+/** The header Vercel adds to every /api request it forwards (apps/frontend/vercel.json). */
+export const PROXY_SECRET_HEADER = 'x-finpilot-proxy-secret';
+const HEALTH_PATH = `/${API_PREFIX}/health`;
+
+const digest = (value: string) => createHash('sha256').update(value).digest();
+
+/**
+ * Refuses requests that did not come through Vercel, when PROXY_SHARED_SECRET
+ * is set. Without it, anyone could call the Render address directly and set
+ * X-Forwarded-For themselves, which TRUST_PROXY then believes, and so get round
+ * the per-address limits. The health check stays open for Render's own probe.
+ * The answer is a plain 404, so the address gives nothing away.
+ */
+export function requireProxySecret(env: Env) {
+  const secret = env.PROXY_SHARED_SECRET?.trim();
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!secret || req.path === HEALTH_PATH) return next();
+    const sent = req.get(PROXY_SECRET_HEADER) ?? '';
+    // Compare digests so the check takes the same time whatever was sent.
+    if (timingSafeEqual(digest(sent), digest(secret))) return next();
+    res
+      .status(404)
+      .json({ error: { code: 'NOT_FOUND', message: 'Not found' } });
+  };
+}
+
 /** Everything main.ts sets on the app, in one place so tests can use it too. */
 export function configureApp(
   app: NestExpressApplication,
@@ -71,6 +98,7 @@ export function configureApp(
   if (trustProxy !== undefined) app.set('trust proxy', trustProxy);
   app.disable('x-powered-by');
   app.use(securityHeaders(env));
+  app.use(requireProxySecret(env));
 
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(
