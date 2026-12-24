@@ -62,6 +62,9 @@ Later pushes to `main` deploy only after the GitHub Actions checks pass.
   `X-Forwarded-For` entry. Vercel overwrites that header with the visitor's
   address, so it is right for traffic through Vercel. Someone calling the
   `onrender.com` URL directly can fake it. Fix before real users.
+- **Consent:** the API refuses data routes until the current privacy wording is
+  accepted only when `ENFORCE_CONSENT=true` is set on Render. It is off by
+  default; set it before real users.
 - **API docs** are off (`NODE_ENV=production`).
 - If Neon's string includes `&channel_binding=require` and the migration step
   fails to connect, remove that part of `DATABASE_URL` and redeploy.
